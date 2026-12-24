@@ -211,6 +211,8 @@ local function slide(world, c, bearing, m)
 end
 
 local MAX_DT = 0.1
+-- The share of the ground's slope across the car that it leans by.
+local CROSS = 0.35
 
 -- Moves car `c` `dt` seconds on. Returns a notice or nil.
 function M.step(c, dt, world, t, releases)
@@ -280,7 +282,8 @@ function M.step(c, dt, world, t, releases)
     if g then
         c.alt = ease(c.alt, g, dt, 0.08)
         c.pitch = ease(c.pitch, pitch or c.pitch, dt, 0.25)
-        c.roll = ease(c.roll, roll or c.roll, dt, 0.25)
+        -- The DEM knows the hillside, not the road cut flat across it.
+        c.roll = ease(c.roll, roll and roll * CROSS or c.roll, dt, 0.25)
     end
     return notice
 end

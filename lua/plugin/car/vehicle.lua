@@ -65,7 +65,7 @@ function M.car(spec)
         pose = drive.pose,
         hud = hud,
         note = note,
-        hint = "↑ throttle, ↓ brake and reverse, ← → steer, i o camera, f stop",
+        hint = "↑ throttle, ↓ brake and reverse, ← → steer, + - camera, f stop",
     }
 end
 
