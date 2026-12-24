@@ -51,6 +51,9 @@ function M.car(spec)
         chase_start = spec.chase_start,
         eye = spec.eye,
         eye_name = "driver",
+        -- Where tps knows them: "Drive: hit a wall", and no height dial.
+        title = "Drive",
+        height = false,
         -- Only its top speed: the flight's speed dial ends there.
         handling = { max_speed = h.top },
         keys = M.KEYS,

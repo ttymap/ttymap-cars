@@ -369,3 +369,12 @@ describe("cars", function()
         assert(tail <= 40.05 and tail > 39, "tail at the wall, got " .. tail)
     end)
 end)
+
+describe("a car to tps", function()
+    it("says Drive and has no height dial", function()
+        for _, id in ipairs({ "coupe", "wedge", "kei_truck", "city_bus", "formula" }) do
+            local a = require("plugin.cars.aircraft." .. id)
+            assert(a.title == "Drive" and a.height == false, id)
+        end
+    end)
+end)
