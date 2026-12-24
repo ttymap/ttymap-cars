@@ -1,8 +1,8 @@
--- plugin.car.vehicle — makes an aircraft for the flight plugin (`tps`)
--- that is a car: it drives on the ground as plugin.car.drive moves it, and
+-- plugin.cars.vehicle — makes an aircraft for the flight plugin (`tps`)
+-- that is a car: it drives on the ground as plugin.cars.drive moves it, and
 -- the flight's chase camera and dials follow it.
 
-local drive = require("plugin.car.drive")
+local drive = require("plugin.cars.drive")
 
 local M = {}
 
@@ -19,10 +19,10 @@ end
 -- The map's pan keys drive it: up the throttle, down the brake and, from
 -- a standstill, reverse; left and right steer.
 M.KEYS = {
-    key("car_throttle", "Car: throttle", { "pan_up" }, "throttle", 1),
-    key("car_brake", "Car: brake, reverse", { "pan_down" }, "brake", 1),
-    key("car_left", "Car: steer left", { "pan_left" }, "steer", -1),
-    key("car_right", "Car: steer right", { "pan_right" }, "steer", 1),
+    key("cars_throttle", "Cars: throttle", { "pan_up" }, "throttle", 1),
+    key("cars_brake", "Cars: brake, reverse", { "pan_down" }, "brake", 1),
+    key("cars_left", "Cars: steer left", { "pan_left" }, "steer", -1),
+    key("cars_right", "Cars: steer right", { "pan_right" }, "steer", 1),
 }
 
 local function hud(c)
@@ -38,7 +38,7 @@ local function note(c)
 end
 
 --- `spec`: name, color, shape, faces, face_colors, chase, chase_start,
---- eye and `handling` as plugin.car.drive takes it.
+--- eye and `handling` as plugin.cars.drive takes it.
 function M.car(spec)
     local h = drive.handling(spec.handling)
     return {

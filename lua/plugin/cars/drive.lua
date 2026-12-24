@@ -1,4 +1,4 @@
--- plugin.car.drive — how a car moves over the 3D map: throttle, brake and
+-- plugin.cars.drive — how a car moves over the 3D map: throttle, brake and
 -- reverse, steering that tightens with speed, standing on the ground and
 -- stopped by buildings, sliding along their walls.
 --

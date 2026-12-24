@@ -1,4 +1,4 @@
--- plugin.car.model — the cars' drawings, in metres: x right, y ahead, z up,
+-- plugin.cars.model — the cars' drawings, in metres: x right, y ahead, z up,
 -- the origin on the ground under the middle of the car.
 --
 -- A body is lofted through cross-sections along its length; each section

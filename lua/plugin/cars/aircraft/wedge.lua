@@ -1,6 +1,6 @@
 -- The yellow wedge: sharp-edged, with a big wing, for mountain roads.
-local model = require("plugin.car.model")
-local vehicle = require("plugin.car.vehicle")
+local model = require("plugin.cars.model")
+local vehicle = require("plugin.cars.vehicle")
 
 local segs, faces, colors = model.wedge()
 

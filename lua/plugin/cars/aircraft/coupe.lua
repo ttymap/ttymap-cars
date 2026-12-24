@@ -1,6 +1,6 @@
 -- The red coupe: low, rounded and mid-engined, for the city.
-local model = require("plugin.car.model")
-local vehicle = require("plugin.car.vehicle")
+local model = require("plugin.cars.model")
+local vehicle = require("plugin.cars.vehicle")
 
 local segs, faces, colors = model.coupe()
 

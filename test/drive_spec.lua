@@ -1,4 +1,4 @@
-local drive = require("plugin.car.drive")
+local drive = require("plugin.cars.drive")
 
 local LON, LAT = 139.76, 35.67
 local M_LAT = 111320
