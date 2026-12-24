@@ -78,7 +78,7 @@ describe("car", function()
         assert(c.speed * 3.6 > 95 and c.speed * 3.6 < 115, "100 km/h at 3 s, got " .. c.speed * 3.6)
         assert(north_of(c) > 30, "moved north")
         run(c, w, 30, { throttle = 1 })
-        assert(c.speed * 3.6 > 300 and c.speed * 3.6 <= 331, "top near 330 km/h, got " .. c.speed * 3.6)
+        assert(c.speed * 3.6 > 328 and c.speed * 3.6 <= 331.5, "top 330 km/h, got " .. c.speed * 3.6)
     end)
 
     it("brakes to a stop, then reverses", function()

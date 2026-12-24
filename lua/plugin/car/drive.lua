@@ -261,7 +261,7 @@ function M.step(c, dt, world, t, releases)
         if v < -0.3 then
             a = h.brake
         else
-            a = h.accel * math.max(0, 1 - (math.max(0, v) / (h.top * 1.02)) ^ 3)
+            a = h.accel * math.max(0, 1 - (math.max(0, v) / (h.top * 1.09)) ^ 3)
         end
     end
     if brake ~= 0 then
