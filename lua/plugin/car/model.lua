@@ -104,19 +104,28 @@ function M.coupe()
     end, faces, colors, segs)
     -- The tail: a dark panel, four round lights and the exhausts.
     local y = -2.31
-    face(faces, colors, "#2a0b0c", { { 0.95, y, 0.16 }, { 0.95, y, 0.70 }, { 0.80, y, 0.84 }, { -0.80, y, 0.84 }, { -0.95, y, 0.70 }, { -0.95, y, 0.16 } })
+    face(faces, colors, "#141414", { { 0.95, y, 0.16 }, { 0.95, y, 0.42 }, { -0.95, y, 0.42 }, { -0.95, y, 0.16 } })
+    face(faces, colors, RED, { { 0.95, y, 0.42 }, { 0.95, y, 0.70 }, { 0.80, y, 0.84 }, { -0.80, y, 0.84 }, { -0.95, y, 0.70 }, { -0.95, y, 0.42 } })
     for _, x in ipairs({ -0.72, -0.42, 0.42, 0.72 }) do
         local pts = {}
         for i = 0, 7 do
             local t = i * math.pi / 4
             pts[#pts + 1] = { x + 0.11 * math.cos(t), y - 0.01, 0.66 + 0.11 * math.sin(t) }
         end
-        face(faces, colors, "#ff4a30", pts)
+        face(faces, colors, "#ff1a00", pts)
+        -- Lines are not shaded: the lights' rings stay bright from behind.
+        for i = 1, #pts do
+            local a, b = pts[i], pts[i % #pts + 1]
+            seg(segs, { a[1], y - 0.03, a[3] }, { b[1], y - 0.03, b[3] })
+        end
     end
-    face(faces, colors, "#b8bcc0", { { -0.25, y - 0.01, 0.22 }, { 0.25, y - 0.01, 0.22 }, { 0.25, y - 0.01, 0.34 }, { -0.25, y - 0.01, 0.34 } })
+    for _, x in ipairs({ -0.42, -0.28, 0.28, 0.42 }) do
+        face(faces, colors, "#8a8f94", { { x - 0.05, y - 0.02, 0.24 }, { x + 0.05, y - 0.02, 0.24 }, { x + 0.05, y - 0.02, 0.33 }, { x - 0.05, y - 0.02, 0.33 } })
+    end
     -- The nose: a dark intake and two headlights.
     y = 2.31
-    face(faces, colors, "#3a0a0c", { { -0.80, y, 0.16 }, { 0.80, y, 0.16 }, { 0.86, y, 0.40 }, { 0.60, y, 0.52 }, { -0.60, y, 0.52 }, { -0.86, y, 0.40 } })
+    face(faces, colors, RED, { { -0.80, y, 0.30 }, { 0.80, y, 0.30 }, { 0.86, y, 0.40 }, { 0.60, y, 0.52 }, { -0.60, y, 0.52 }, { -0.86, y, 0.40 } })
+    face(faces, colors, "#141414", { { -0.80, y, 0.16 }, { 0.80, y, 0.16 }, { 0.80, y, 0.30 }, { -0.80, y, 0.30 } })
     face(faces, colors, "#1a1a1a", { { -0.55, y + 0.01, 0.18 }, { 0.55, y + 0.01, 0.18 }, { 0.55, y + 0.01, 0.32 }, { -0.55, y + 0.01, 0.32 } })
     for _, sx in ipairs({ -1, 1 }) do
         face(faces, colors, "#fff3c4", { { sx * 0.55, 2.05, 0.60 }, { sx * 0.85, 1.95, 0.58 }, { sx * 0.86, 2.2, 0.44 }, { sx * 0.6, 2.28, 0.5 } })
@@ -160,12 +169,13 @@ function M.wedge()
     end
     -- The tail: a dark panel, a thin light across it and the exhausts.
     local y = -2.31
-    face(faces, colors, "#151515", { { 1.0, y, 0.16 }, { 1.0, y, 0.82 }, { 0.9, y, 0.88 }, { -0.9, y, 0.88 }, { -1.0, y, 0.82 }, { -1.0, y, 0.16 } })
+    face(faces, colors, "#151515", { { 1.0, y, 0.16 }, { 1.0, y, 0.50 }, { -1.0, y, 0.50 }, { -1.0, y, 0.16 } })
+    face(faces, colors, YEL, { { 1.0, y, 0.50 }, { 1.0, y, 0.82 }, { 0.9, y, 0.88 }, { -0.9, y, 0.88 }, { -1.0, y, 0.82 }, { -1.0, y, 0.50 } })
     for _, sx in ipairs({ -1, 1 }) do
-        face(faces, colors, "#ff4a30", { { sx * 0.15, y - 0.01, 0.70 }, { sx * 0.95, y - 0.01, 0.70 }, { sx * 0.95, y - 0.01, 0.78 }, { sx * 0.15, y - 0.01, 0.78 } })
-        face(faces, colors, "#ff4a30", { { sx * 0.95, y - 0.01, 0.78 }, { sx * 0.80, y - 0.01, 0.60 }, { sx * 0.86, y - 0.01, 0.60 }, { sx * 0.99, y - 0.01, 0.74 } })
+        face(faces, colors, "#ff1a00", { { sx * 0.15, y - 0.01, 0.70 }, { sx * 0.95, y - 0.01, 0.70 }, { sx * 0.95, y - 0.01, 0.78 }, { sx * 0.15, y - 0.01, 0.78 } })
+        face(faces, colors, "#ff1a00", { { sx * 0.95, y - 0.01, 0.78 }, { sx * 0.80, y - 0.01, 0.60 }, { sx * 0.86, y - 0.01, 0.60 }, { sx * 0.99, y - 0.01, 0.74 } })
     end
-    face(faces, colors, "#b8bcc0", { { -0.30, y - 0.01, 0.24 }, { 0.30, y - 0.01, 0.24 }, { 0.30, y - 0.01, 0.40 }, { -0.30, y - 0.01, 0.40 } })
+    face(faces, colors, "#8a8f94", { { -0.12, y - 0.02, 0.30 }, { 0.12, y - 0.02, 0.30 }, { 0.12, y - 0.02, 0.42 }, { -0.12, y - 0.02, 0.42 } })
     -- The wing on two struts.
     local wz, wy0, wy1 = 1.28, -1.92, -2.32
     face(faces, colors, "#151515", { { -0.98, wy0, wz }, { 0.98, wy0, wz }, { 0.98, wy1, wz + 0.06 }, { -0.98, wy1, wz + 0.06 } })
