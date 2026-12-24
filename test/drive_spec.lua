@@ -43,17 +43,29 @@ local function car(heading) return drive.new({ lon = LON, lat = LAT, heading = h
 
 
 -- A bridge deck over flat ground at 10 m (sloping `cross` m a metre east,
--- if given) `wide` m wide (10 if not given), running north: a ramp from 20 m to 60 m north up
--- to 16 m, level on to its end at 120 m.
-local function bridge(cross, wide)
+-- if given) `wide` m wide (10 if not given), running north: a ramp from 20 m north rising
+-- 6 m over `rise` m (40 if not given) to 16 m, level on to its end at 120 m.
+local function bridge(cross, wide, rise)
     local w = world()
     w.elevation = function(lon) return 10 + (lon - LON) * M_LAT * math.cos(math.rad(LAT)) * (cross or 0) end
     w.deck = function(lon, lat, alt)
         local n, e = (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT))
         if math.abs(e) > (wide or 10) / 2 or n < 20 or n > 120 then return false end
-        local top = n < 60 and 10 + 6 * (n - 20) / 40 or 16
+        local span = rise or 40
+        local top = n < 20 + span and 10 + 6 * (n - 20) / span or 16
         if alt and top > alt then return false end
         return top
+    end
+    -- As ttymap's: the deck's slab, 2 m deep, is a wall where it reaches `alt`.
+    w.wall = function(lon, lat, alt, heading, distance)
+        local r = math.rad(heading)
+        for k = 0, math.floor(distance * 10) do
+            local m = k / 10
+            local top = w.deck(lon + math.deg(m * math.sin(r) / (6378137 * math.cos(math.rad(lat)))),
+                lat + math.deg(m * math.cos(r) / 6378137))
+            if top and top >= alt and top - 2 <= alt then return m, top, heading + 180 end
+        end
+        return false
     end
     return w
 end
@@ -183,6 +195,26 @@ describe("car", function()
         assert(c.deck, "on the deck")
         assert(math.abs(c.alt - 16) < 0.1, "on the deck top, got " .. c.alt)
         assert(math.abs(c.roll) < 0.5, "no lean across the deck, got " .. c.roll)
+    end)
+
+    it("drives up a ramp's steep rise at speed without catching on it", function()
+        local c = drive.new({ lon = LON, lat = LAT - 30 / M_LAT, heading = 0, ground = 10 }, {})
+        -- A fifth up, as Shiba-koen's ramp is where it banks onto the Inner Circular Route.
+        local w = bridge(nil, nil, 30)
+        run(c, w, 3.0, { throttle = 1 })
+        assert(north_of(c) < 20 and c.speed > 25, "at speed short of the ramp, " .. north_of(c) .. " m")
+        local slowest = c.speed
+        local input = drive.new_input()
+        drive.press(input, "throttle", 1, 0, true)
+        c.input = input
+        local t = 0
+        while north_of(c) < 70 and t < 5 do
+            t = t + 1 / 60
+            drive.step(c, 1 / 60, w, t)
+            slowest = math.min(slowest, c.speed)
+        end
+        assert(slowest > 25, "not caught on the rise, down to " .. slowest)
+        assert(c.deck and math.abs(c.alt - 16) < 0.3, "on the deck, got " .. c.alt)
     end)
 
     it("climbs a ramp narrower than it looks round", function()

@@ -212,7 +212,10 @@ local CLIMB = 0.8
 -- buildings at its start are not loaded.
 local function slide(world, c, bearing, m)
     local width = c.h.width + 0.4
-    local alt = c.alt + CLIMB
+    -- From the deck its nose goes onto, if higher: a steep ramp's rise is driven up, not hit.
+    local lon, lat = M.move(c.lon, c.lat, bearing, m + c.h.length / 2)
+    local nose = world.deck and world.deck(lon, lat, c.alt + REACH)
+    local alt = math.max(c.alt, nose or c.alt) + CLIMB
     local gone, along, turns = 0, nil, 0
     while m >= 1e-3 and turns < 4 do
         turns = turns + 1
