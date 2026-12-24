@@ -41,6 +41,36 @@ end
 
 local function car(heading) return drive.new({ lon = LON, lat = LAT, heading = heading or 0, ground = 10 }, {}) end
 
+
+-- A bridge deck over flat ground at 10 m (sloping `cross` m a metre east,
+-- if given) 10 m wide, running north: a ramp from 20 m to 60 m north up
+-- to 16 m, level on to its end at 120 m.
+local function bridge(cross)
+    local w = world()
+    w.elevation = function(lon) return 10 + (lon - LON) * M_LAT * math.cos(math.rad(LAT)) * (cross or 0) end
+    w.deck = function(lon, lat, alt)
+        local n, e = (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT))
+        if math.abs(e) > 5 or n < 20 or n > 120 then return false end
+        local top = n < 60 and 10 + 6 * (n - 20) / 40 or 16
+        if alt and top > alt then return false end
+        return top
+    end
+    return w
+end
+
+-- Steps with nothing held until `c` is `n` m north; the largest fall in a step.
+local function coast_to(c, w, n)
+    c.input = drive.new_input()
+    local t, drop = 0, 0
+    while north_of(c) < n and t < 30 do
+        t = t + 1 / 60
+        local a = c.alt
+        drive.step(c, 1 / 60, w, t)
+        drop = math.max(drop, a - c.alt)
+    end
+    return drop
+end
+
 describe("car", function()
     it("speeds up to 100 km/h in about three seconds", function()
         local c, w = car(), world()
@@ -136,5 +166,48 @@ describe("car", function()
             if t > 0.3 and t < 1.4 then assert(drive.value(c.input, "throttle", t) == 1, "held at " .. t) end
         end
         assert(drive.value(c.input, "throttle", t) == 0, "let go after the repeats")
+    end)
+    it("climbs a ramp onto a deck and stays on it", function()
+        local c, w = car(), bridge(0.05)
+        run(c, w, 2.0, { throttle = 1 })
+        local climbing = false
+        c.input = drive.new_input()
+        local t = 0
+        while north_of(c) < 50 do
+            t = t + 1 / 60
+            drive.step(c, 1 / 60, w, t)
+            if c.pitch > 3 then climbing = true end
+        end
+        assert(climbing, "nose up on the ramp")
+        coast_to(c, w, 100)
+        assert(c.deck, "on the deck")
+        assert(math.abs(c.alt - 16) < 0.1, "on the deck top, got " .. c.alt)
+        assert(math.abs(c.roll) < 0.5, "no lean across the deck, got " .. c.roll)
+    end)
+
+    it("stays on the ground under a deck", function()
+        local c = drive.new({ lon = LON, lat = LAT + 70 / M_LAT, heading = 0, ground = 10 }, {})
+        local w = bridge()
+        run(c, w, 1.5, { throttle = 1 })
+        assert(north_of(c) > 80 and north_of(c) < 120, "under the deck, at " .. north_of(c))
+        assert(math.abs(c.alt - 10) < 0.1, "on the ground, got " .. c.alt)
+        assert(not c.deck, "not on the deck")
+    end)
+
+    it("drops off a deck's end instead of jumping down", function()
+        local c = drive.new({ lon = LON, lat = LAT + 100 / M_LAT, heading = 0, ground = 16 }, {})
+        local w = bridge()
+        c.alt = 16
+        run(c, w, 1.0, { throttle = 1 })
+        coast_to(c, w, 120)
+        local t, falling = 0, 0
+        while c.alt > 10.05 and t < 5 do
+            t = t + 1 / 60
+            drive.step(c, 1 / 60, w, t)
+            falling = t
+        end
+        assert(math.abs(c.alt - 10) < 0.05, "down on the ground, got " .. c.alt)
+        -- Six metres down takes 1.1 s at 1 g.
+        assert(falling > 0.8 and falling < 1.5, "falls like a car, took " .. falling .. " s")
     end)
 end)

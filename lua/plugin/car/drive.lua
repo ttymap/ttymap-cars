@@ -153,26 +153,54 @@ function M.max_steer(h, v)
     return math.min(h.max_steer, math.deg(math.atan(h.grip * h.wheelbase / (v * v))))
 end
 
+-- The share of the ground's slope across the car that it leans by:
+-- the DEM knows the hillside, not the road cut flat across it.
+local CROSS = 0.35
+
 -- Ground under the car: the mean of five points round it, so a whole-metre
--- step in the DEM moves it a fifth of a metre at a time.
+-- step in the DEM moves it a fifth of a metre at a time. Where a bridge
+-- deck is under it, the deck is the ground: asked from a little above the
+-- car, so it climbs a ramp but not a deck overhead, and with no lean across.
 local SPREAD = 4
+-- Metres over the car's wheels a deck it may drive onto can stand.
+local REACH = 1.2
+-- Points this far off the centre's surface are past a deck's end or edge.
+local OFF = 1.5
 local function ground(world, c)
-    local sum, n = 0, 0
     local function at(b, m)
         local lon, lat = M.move(c.lon, c.lat, b, m)
         local e = world.elevation(lon, lat)
-        if e then sum, n = sum + e, n + 1 end
-        return e
+        local d = world.deck and world.deck(lon, lat, c.alt + REACH)
+        if d and (not e or d > e) then return d, true end
+        return e, false
     end
-    at(0, 0)
+    local mid, on = at(0, 0)
     local front = at(c.heading, SPREAD)
     local back = at(c.heading + 180, SPREAD)
     local right = at(c.heading + 90, SPREAD)
     local left = at(c.heading - 90, SPREAD)
-    if n == 0 then return nil end
-    local pitch = front and back and math.deg(math.atan(front - back, 2 * SPREAD))
-    local roll = left and right and math.deg(math.atan(left - right, 2 * SPREAD))
-    return sum / n, pitch, roll
+    if not mid then
+        local sum, n = 0, 0
+        for _, e in ipairs({ front, back, right, left }) do
+            if e then sum, n = sum + e, n + 1 end
+        end
+        if n == 0 then return nil end
+        return sum / n
+    end
+    local sum, n = mid, 1
+    local function near(e) return e and (not on or math.abs(e - mid) < OFF) and e or nil end
+    front, back, right, left = near(front), near(back), near(right), near(left)
+    for _, e in ipairs({ front, back, right, left }) do
+        if e then sum, n = sum + e, n + 1 end
+    end
+    local pitch
+    if front and back then
+        pitch = math.deg(math.atan(front - back, 2 * SPREAD))
+    elseif front or back then
+        pitch = math.deg(math.atan(front and front - mid or mid - back, SPREAD))
+    end
+    local roll = on and 0 or (left and right and math.deg(math.atan(left - right, 2 * SPREAD)) * CROSS)
+    return sum / n, pitch, roll, on
 end
 
 -- Moves `c` `m` metres along `bearing`, sliding along walls. Returns the
@@ -211,8 +239,8 @@ local function slide(world, c, bearing, m)
 end
 
 local MAX_DT = 0.1
--- The share of the ground's slope across the car that it leans by.
-local CROSS = 0.35
+-- Metres the ground may fall away under it before it drops.
+local DROP = 0.6
 
 -- Moves car `c` `dt` seconds on. Returns a notice or nil.
 function M.step(c, dt, world, t, releases)
@@ -278,12 +306,20 @@ function M.step(c, dt, world, t, releases)
         end
     end
 
-    local g, pitch, roll = ground(world, c)
+    local g, pitch, roll, on = ground(world, c)
     if g then
-        c.alt = ease(c.alt, g, dt, 0.08)
+        c.deck = on
+        if g < c.alt - DROP or (c.fall or 0) > 0 and g < c.alt then
+            -- Off a deck's end or edge: it falls, not eases down.
+            c.fall = (c.fall or 0) + 9.81 * dt
+            c.alt = math.max(g, c.alt - c.fall * dt)
+            if c.alt <= g then c.fall = 0 end
+        else
+            c.fall = 0
+            c.alt = ease(c.alt, g, dt, 0.08)
+        end
         c.pitch = ease(c.pitch, pitch or c.pitch, dt, 0.25)
-        -- The DEM knows the hillside, not the road cut flat across it.
-        c.roll = ease(c.roll, roll and roll * CROSS or c.roll, dt, 0.25)
+        c.roll = ease(c.roll, roll or c.roll, dt, 0.25)
     end
     return notice
 end

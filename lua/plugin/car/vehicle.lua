@@ -60,7 +60,7 @@ function M.car(spec)
             return c
         end,
         step = function(c, dt, ground_at)
-            return drive.step(c, dt, { elevation = ground_at, wall = ttymap.world.wall }, ttymap.now())
+            return drive.step(c, dt, { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck }, ttymap.now())
         end,
         pose = drive.pose,
         hud = hud,
