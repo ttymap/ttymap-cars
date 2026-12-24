@@ -158,7 +158,8 @@ end
 local CROSS = 0.35
 
 -- Ground under the car: the mean of five points round it, so a whole-metre
--- step in the DEM moves it a fifth of a metre at a time. Where a bridge
+-- step in the DEM moves it a fifth of a metre at a time. A long car reaches
+-- to its ends and a narrow one keeps to its own lane. Where a bridge
 -- deck is under it, the deck is the ground: asked from a little above the
 -- car, so it climbs a ramp but not a deck overhead, and with no lean across.
 local SPREAD = 4
@@ -174,13 +175,14 @@ local function ground(world, c)
         if d and (not e or d > e) then return d, true end
         return e, false
     end
+    local long, across = math.max(SPREAD, c.h.length / 2), math.min(SPREAD, 2 * c.h.width)
     local mid, on = at(0, 0)
     -- On a deck, only points on it too count: a narrow ramp's ground beside it does not.
     local function near(e, d) return e and (not on or d and math.abs(e - mid) < OFF) and e or nil end
-    local front = near(at(c.heading, SPREAD))
-    local back = near(at(c.heading + 180, SPREAD))
-    local right = near(at(c.heading + 90, SPREAD))
-    local left = near(at(c.heading - 90, SPREAD))
+    local front = near(at(c.heading, long))
+    local back = near(at(c.heading + 180, long))
+    local right = near(at(c.heading + 90, across))
+    local left = near(at(c.heading - 90, across))
     if not mid then
         local sum, n = 0, 0
         for _, e in ipairs({ front, back, right, left }) do
@@ -195,11 +197,11 @@ local function ground(world, c)
     end
     local pitch
     if front and back then
-        pitch = math.deg(math.atan(front - back, 2 * SPREAD))
+        pitch = math.deg(math.atan(front - back, 2 * long))
     elseif front or back then
-        pitch = math.deg(math.atan(front and front - mid or mid - back, SPREAD))
+        pitch = math.deg(math.atan(front and front - mid or mid - back, long))
     end
-    local roll = on and 0 or (left and right and math.deg(math.atan(left - right, 2 * SPREAD)) * CROSS)
+    local roll = on and 0 or (left and right and math.deg(math.atan(left - right, 2 * across)) * CROSS)
     return sum / n, pitch, roll, on
 end
 

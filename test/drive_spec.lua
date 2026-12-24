@@ -254,3 +254,118 @@ describe("car", function()
         assert(falling > 0.8 and falling < 1.5, "falls like a car, took " .. falling .. " s")
     end)
 end)
+
+-- Each new car as its aircraft starts it: { id, track (m) for the turning
+-- circle, and the numbers it must keep }.
+local CARS = {
+    kei_truck = { track = 1.30, top = 110, t50 = { 5.5, 7.0 }, stop_from = 100, stop = { 45, 60 }, turn = 3.6 },
+    city_bus = { track = 2.07, top = 90, t50 = { 8, 11 }, stop_from = 50, stop = { 18, 27 }, turn = 8.7 },
+    formula = { track = 1.60, top = 350, t100 = { 2.4, 2.8 }, stop_from = 200, stop = { 55, 70 }, turn = 13.1 },
+}
+
+local function start(id, heading)
+    return require("plugin.cars.aircraft." .. id).start({ lon = LON, lat = LAT, heading = heading or 0, ground = 10 })
+end
+
+-- Seconds of throttle from a standstill to `kmh`.
+local function time_to(c, w, kmh)
+    c.input = drive.new_input()
+    drive.press(c.input, "throttle", 1, 0, true)
+    local t = 0
+    while c.speed * 3.6 < kmh and t < 120 do
+        t = t + 1 / 60
+        drive.step(c, 1 / 60, w, t)
+    end
+    return t
+end
+
+-- Metres from `kmh` to a stop on the brake.
+local function stopping(c, w, kmh)
+    time_to(c, w, kmh)
+    local n = north_of(c)
+    c.input = drive.new_input()
+    drive.press(c.input, "brake", 1, 0, true)
+    local t = 0
+    while c.speed > 0 and t < 30 do
+        t = t + 1 / 60
+        drive.step(c, 1 / 60, w, t)
+    end
+    return north_of(c) - n
+end
+
+-- The outer front wheel's turning radius at full lock, from the circle the
+-- car's middle drives slowly.
+local function turning_radius(c, w, track)
+    run(c, w, 1.0, { throttle = 1 })
+    c.input = drive.new_input()
+    drive.press(c.input, "steer", 1, 0, true)
+    local t = 0
+    while t < 1 do
+        t = t + 1 / 60
+        drive.step(c, 1 / 60, w, t)
+    end
+    local h0, gone, lon, lat = c.heading, 0, c.lon, c.lat
+    for _ = 1, 60 do
+        t = t + 1 / 60
+        drive.step(c, 1 / 60, w, t)
+        gone = gone + math.sqrt(((c.lon - lon) * M_LAT * math.cos(math.rad(LAT))) ^ 2 + ((c.lat - lat) * M_LAT) ^ 2)
+        lon, lat = c.lon, c.lat
+    end
+    local r = gone / math.rad((c.heading - h0) % 360)
+    return math.sqrt((r + track / 2) ^ 2 + c.h.wheelbase ^ 2)
+end
+
+describe("cars", function()
+    for id, want in pairs(CARS) do
+        it(id .. " reaches its top speed, as quickly as its kind", function()
+            local c, w = start(id), world()
+            if want.t50 then
+                local t = time_to(c, w, 50)
+                assert(t >= want.t50[1] and t <= want.t50[2], "0-50 km/h in " .. t .. " s")
+            end
+            if want.t100 then
+                local t = time_to(c, w, 100)
+                assert(t >= want.t100[1] and t <= want.t100[2], "0-100 km/h in " .. t .. " s")
+            end
+            run(c, w, 90, { throttle = 1 })
+            assert(math.abs(c.speed * 3.6 - want.top) < 1.5, "top " .. want.top .. " km/h, got " .. c.speed * 3.6)
+        end)
+
+        it(id .. " stops within its kind's distance", function()
+            local d = stopping(start(id), world(), want.stop_from)
+            assert(d >= want.stop[1] and d <= want.stop[2], want.stop_from .. " km/h to a stop in " .. d .. " m")
+        end)
+
+        it(id .. " turns in its kind's circle", function()
+            local r = turning_radius(start(id), world(), want.track)
+            assert(math.abs(r - want.turn) / want.turn < 0.1, "turning radius " .. want.turn .. " m, got " .. r)
+        end)
+    end
+
+    it("feel apart: the formula car pulls, stops and grips hardest, the bus least", function()
+        local h = {}
+        for _, id in ipairs({ "coupe", "wedge", "kei_truck", "city_bus", "formula" }) do
+            h[id] = start(id).h
+        end
+        for _, id in ipairs({ "coupe", "wedge", "kei_truck", "city_bus" }) do
+            assert(h.formula.accel > h[id].accel and h.formula.brake > h[id].brake and h.formula.grip > h[id].grip, "formula over " .. id)
+        end
+        for _, id in ipairs({ "coupe", "wedge", "kei_truck" }) do
+            assert(h.city_bus.accel < h[id].accel and h.city_bus.brake < h[id].brake, "bus under " .. id)
+        end
+        assert(h.kei_truck.width < 1.5 and h.city_bus.length > 10, "sizes")
+    end)
+
+    it("the bus meets a wall head on with its nose, and backing with its tail, not through it", function()
+        local w = world({ wall_n = 40 })
+        local c = start("city_bus")
+        run(c, w, 12, { throttle = 1 })
+        assert(c.speed == 0 or c.speed < 0.5, "stopped, got " .. c.speed)
+        local nose = north_of(c) + 10.5 / 2
+        assert(nose <= 40.05 and nose > 39, "nose at the wall, got " .. nose)
+        local b = start("city_bus", 180)
+        run(b, w, 30, { brake = 1 })
+        local tail = north_of(b) + 10.5 / 2
+        assert(tail <= 40.05 and tail > 39, "tail at the wall, got " .. tail)
+    end)
+end)

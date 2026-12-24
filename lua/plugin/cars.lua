@@ -1,12 +1,18 @@
 -- cars — drive a car over the 3D map. The cars are aircraft of the flight
 -- plugin (`tps`), so its chase camera, dials and keys carry them: add
--- "plugin.cars.aircraft.coupe" and "plugin.cars.aircraft.wedge" to its
--- `aircraft` option. *Drive* in the palette starts one where the map is
--- centred, facing as the map faces.
+-- "plugin.cars.aircraft.<id>" for each of coupe, wedge, kei_truck,
+-- city_bus and formula to its `aircraft` option. *Drive* in the palette
+-- starts one where the map is centred, facing as the map faces.
 
 local M = {}
 
-local CARS = { { id = "coupe", label = "Drive: red coupe" }, { id = "wedge", label = "Drive: wedge" } }
+local CARS = {
+    { id = "coupe", label = "Drive: red coupe" },
+    { id = "wedge", label = "Drive: wedge" },
+    { id = "kei_truck", label = "Drive: kei truck" },
+    { id = "city_bus", label = "Drive: city bus" },
+    { id = "formula", label = "Drive: formula car" },
+}
 
 function M.setup()
     for _, car in ipairs(CARS) do
