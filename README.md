@@ -1,0 +1,64 @@
+# ttymap-cars
+
+Cars for the 3D view of [ttymap](https://github.com/Kohei-Wada/ttymap):
+drive one through the streets, onto the expressways and over the bridges,
+with the flight's chase camera and dials.
+
+![The five cars, from behind and from the front quarter](assets/cars.png)
+
+## Install
+
+Declare this repository in your `init.lua`:
+
+```lua
+require("ttymap.pack").setup({
+    "ttymap/ttymap-cars",
+})
+```
+
+It needs ttymap 0.17.0 or later. The cars ride on ttymap's flight
+plugin, `tps`, which ttymap loads by default; they join its *Fly* list
+by themselves.
+
+## Use
+
+Open the palette with `:` and run **Drive: red coupe** (or another car)
+where the map is centred: the car starts there, facing as the map faces.
+*Fly* lists the cars too.
+
+| Key | What it does |
+|---|---|
+| `↑` | Throttle |
+| `↓` | Brake; from a standstill, reverse |
+| `←` `→` | Steer |
+| `+` `-` | Camera closer and farther; past the nearest, the driver's seat |
+| `f` | Stop |
+
+The cars keep to the ground, climb ramps onto bridges and expressways,
+and stop at walls.
+
+## The cars
+
+| Car | Top speed | |
+|---|---|---|
+| **Red coupe** | 330 km/h | A low wedge-nosed coupe. |
+| **Wedge** | 330 km/h | A yellow wedge with a rear wing; it grips and brakes a little harder. |
+| **Kei truck** | 110 km/h | Small, narrow and slow, with a flat bed; it turns in 3.6 m, for narrow lanes. |
+| **City bus** | 90 km/h | 10.5 m long and 2.5 m wide, slow to gather speed and to stop, and wide-turning; the driver sits high and the camera stands well back. |
+| **Formula car** | 350 km/h | Open wheels and wings, very low; the most acceleration, braking and grip. |
+
+## Leave some out
+
+List the ids of the cars you do not want in the flight's `leave_out`:
+
+```lua
+require("ttymap.pack").setup({
+    "ttymap/ttymap-cars",
+    { "Kohei-Wada/ttymap", opts = { tps = { leave_out = { "city_bus", "wedge" } } } },
+})
+```
+
+The ids are `coupe`, `wedge`, `kei_truck`, `city_bus` and `formula`. Their
+*Drive* commands stay in the palette and say that the car is not in the
+flight.
+
