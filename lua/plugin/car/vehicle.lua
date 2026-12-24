@@ -55,9 +55,7 @@ function M.car(spec)
         handling = { max_speed = h.top },
         keys = M.KEYS,
         start = function(at, old)
-            local c = drive.new(at, h)
-            c.alt = at.ground or 0
-            return c
+            return drive.new(at, h)
         end,
         step = function(c, dt, ground_at)
             return drive.step(c, dt, { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck }, ttymap.now())

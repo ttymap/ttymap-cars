@@ -43,14 +43,14 @@ local function car(heading) return drive.new({ lon = LON, lat = LAT, heading = h
 
 
 -- A bridge deck over flat ground at 10 m (sloping `cross` m a metre east,
--- if given) 10 m wide, running north: a ramp from 20 m to 60 m north up
+-- if given) `wide` m wide (10 if not given), running north: a ramp from 20 m to 60 m north up
 -- to 16 m, level on to its end at 120 m.
-local function bridge(cross)
+local function bridge(cross, wide)
     local w = world()
     w.elevation = function(lon) return 10 + (lon - LON) * M_LAT * math.cos(math.rad(LAT)) * (cross or 0) end
     w.deck = function(lon, lat, alt)
         local n, e = (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT))
-        if math.abs(e) > 5 or n < 20 or n > 120 then return false end
+        if math.abs(e) > (wide or 10) / 2 or n < 20 or n > 120 then return false end
         local top = n < 60 and 10 + 6 * (n - 20) / 40 or 16
         if alt and top > alt then return false end
         return top
@@ -183,6 +183,17 @@ describe("car", function()
         assert(c.deck, "on the deck")
         assert(math.abs(c.alt - 16) < 0.1, "on the deck top, got " .. c.alt)
         assert(math.abs(c.roll) < 0.5, "no lean across the deck, got " .. c.roll)
+    end)
+
+    it("climbs a ramp narrower than it looks round", function()
+        local c, w = car(), bridge(nil, 4)
+        run(c, w, 1.5, { throttle = 1 })
+        coast_to(c, w, 29)
+        -- The ground beside it, a metre down here, must not pull it under the deck.
+        local top = 10 + 6 * (north_of(c) - 20) / 40
+        assert(math.abs(c.alt - top) < 0.3, "on the ramp at " .. top .. ", got " .. c.alt)
+        coast_to(c, w, 100)
+        assert(c.deck and math.abs(c.alt - 16) < 0.1, "on the narrow deck top, got " .. c.alt)
     end)
 
     it("stays on the ground under a deck", function()

@@ -134,7 +134,7 @@ function M.new(at, handling)
         lon = at.lon,
         lat = at.lat,
         heading = at.heading or 0,
-        alt = at.ground or 0,
+        alt = at.alt or at.ground or 0,
         speed = 0,
         steer = 0,
         pitch = 0,
@@ -175,10 +175,12 @@ local function ground(world, c)
         return e, false
     end
     local mid, on = at(0, 0)
-    local front = at(c.heading, SPREAD)
-    local back = at(c.heading + 180, SPREAD)
-    local right = at(c.heading + 90, SPREAD)
-    local left = at(c.heading - 90, SPREAD)
+    -- On a deck, only points on it too count: a narrow ramp's ground beside it does not.
+    local function near(e, d) return e and (not on or d and math.abs(e - mid) < OFF) and e or nil end
+    local front = near(at(c.heading, SPREAD))
+    local back = near(at(c.heading + 180, SPREAD))
+    local right = near(at(c.heading + 90, SPREAD))
+    local left = near(at(c.heading - 90, SPREAD))
     if not mid then
         local sum, n = 0, 0
         for _, e in ipairs({ front, back, right, left }) do
@@ -188,8 +190,6 @@ local function ground(world, c)
         return sum / n
     end
     local sum, n = mid, 1
-    local function near(e) return e and (not on or math.abs(e - mid) < OFF) and e or nil end
-    front, back, right, left = near(front), near(back), near(right), near(left)
     for _, e in ipairs({ front, back, right, left }) do
         if e then sum, n = sum + e, n + 1 end
     end
@@ -203,12 +203,16 @@ local function ground(world, c)
     return sum / n, pitch, roll, on
 end
 
+-- Metres over its wheels below which a thing is driven up, not hit: a
+-- ramp's rise ahead of a car still easing onto it.
+local CLIMB = 0.8
+
 -- Moves `c` `m` metres along `bearing`, sliding along walls. Returns the
 -- metres it went and the bearing it slid along, or nil, nil where the
 -- buildings at its start are not loaded.
 local function slide(world, c, bearing, m)
     local width = c.h.width + 0.4
-    local alt = c.alt + 0.5
+    local alt = c.alt + CLIMB
     local gone, along, turns = 0, nil, 0
     while m >= 1e-3 and turns < 4 do
         turns = turns + 1
