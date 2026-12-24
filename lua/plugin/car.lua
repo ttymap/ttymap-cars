@@ -1,0 +1,29 @@
+-- car — drive a car over the 3D map. The cars are aircraft of the flight
+-- plugin (`tps`), so its chase camera, dials and keys carry them: add
+-- "plugin.car.aircraft.coupe" and "plugin.car.aircraft.wedge" to its
+-- `aircraft` option. *Drive* in the palette starts one where the map is
+-- centred, facing as the map faces.
+
+local M = {}
+
+local CARS = { { id = "coupe", label = "Drive: red coupe" }, { id = "wedge", label = "Drive: wedge" } }
+
+function M.setup()
+    for _, car in ipairs(CARS) do
+        ttymap.register_palette_command({
+            label = car.label,
+            invoke = function()
+                local cam = ttymap.map.camera()
+                local ok, err = pcall(require("plugin.tps").fly, car.id, { lon = cam.lon, lat = cam.lat, heading = cam.heading })
+                if not ok then
+                    ttymap.notify(
+                        "Car: add plugin.car.aircraft." .. car.id .. " to the flight's aircraft (" .. tostring(err) .. ")",
+                        { level = "warn" }
+                    )
+                end
+            end,
+        })
+    end
+end
+
+return M
