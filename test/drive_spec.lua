@@ -43,26 +43,28 @@ local function car(heading) return drive.new({ lon = LON, lat = LAT, heading = h
 
 -- A bridge deck over flat ground at 10 m (sloping `cross` m a metre east,
 -- if given) `wide` m wide (10 if not given), running north: a ramp from 20 m north rising
--- 6 m over `rise` m (40 if not given) to 16 m, level on to its end at 120 m.
-local function bridge(cross, wide, rise)
+-- 6 m over `rise` m (40 if not given) to 16 m, level on to its end at 120 m; its end
+-- `lip` m over the ground (none if not given).
+local function bridge(cross, wide, rise, lip)
     local w = world()
     w.elevation = function(lon) return 10 + (lon - LON) * M_LAT * math.cos(math.rad(LAT)) * (cross or 0) end
     w.deck = function(lon, lat, alt)
         local n, e = (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT))
         if math.abs(e) > (wide or 10) / 2 or n < 20 or n > 120 then return false end
         local span = rise or 40
-        local top = n < 20 + span and 10 + 6 * (n - 20) / span or 16
+        local top = n < 20 + span and 10 + (lip or 0) + (6 - (lip or 0)) * (n - 20) / span or 16
         if alt and top > alt then return false end
         return top
     end
-    -- As ttymap's: the deck's slab, 2 m deep, is a wall where it reaches `alt`.
-    w.wall = function(lon, lat, alt, heading, distance)
-        local r = math.rad(heading)
+    -- As ttymap's: the deck's slab, 2 m deep, is a wall where it reaches `alt`,
+    -- met by a disc as wide as the car, at the distance of its centre.
+    w.wall = function(lon, lat, alt, heading, distance, o)
+        local r, ahead = math.rad(heading), (o and o.width or 0) / 2
         for k = 0, math.floor(distance * 10) do
             local m = k / 10
             local top = w.deck(
-                lon + math.deg(m * math.sin(r) / (6378137 * math.cos(math.rad(lat)))),
-                lat + math.deg(m * math.cos(r) / 6378137)
+                lon + math.deg((m + ahead) * math.sin(r) / (6378137 * math.cos(math.rad(lat)))),
+                lat + math.deg((m + ahead) * math.cos(r) / 6378137)
             )
             if top and top >= alt and top - 2 <= alt then return m, top, heading + 180 end
         end
@@ -252,6 +254,21 @@ describe("car", function()
         end
         assert(slowest > 25, "not caught on the rise, down to " .. slowest)
         assert(c.deck and math.abs(c.alt - 16) < 0.3, "on the deck, got " .. c.alt)
+    end)
+
+    it("drives onto a deck whose end stands most of a metre over the ground", function()
+        local c = drive.new({ lon = LON, lat = LAT - 30 / M_LAT, heading = 0, ground = 10 }, {})
+        local w = bridge(nil, nil, 40, 0.9)
+        local input = drive.new_input()
+        drive.press(input, "throttle", 1, 0, true)
+        c.input = input
+        local t = 0
+        while north_of(c) < 60 and t < 8 do
+            t = t + 1 / 60
+            drive.step(c, 1 / 60, w, t)
+        end
+        assert(north_of(c) >= 60, "past the deck's end, at " .. north_of(c) .. " m")
+        assert(c.deck and c.alt > 12, "on the deck, at " .. c.alt)
     end)
 
     it("climbs a ramp narrower than it looks round", function()

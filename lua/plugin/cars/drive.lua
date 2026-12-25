@@ -221,9 +221,13 @@ local CLIMB = 0.8
 local function slide(world, c, bearing, m)
     local width = c.h.width + 0.4
     -- From the deck its nose goes onto, if higher: a steep ramp's rise is driven up, not hit.
-    local lon, lat = M.move(c.lon, c.lat, bearing, m + c.h.length / 2)
-    local nose = world.deck and world.deck(lon, lat, c.alt + REACH)
-    local alt = math.max(c.alt, nose or c.alt) + CLIMB
+    -- Walls are met by a disc as wide as the car, half that ahead of its nose.
+    local nose = c.alt
+    for _, past in ipairs({ 0, width / 2 + 0.5 }) do
+        local lon, lat = M.move(c.lon, c.lat, bearing, m + c.h.length / 2 + past)
+        nose = math.max(nose, world.deck and world.deck(lon, lat, c.alt + REACH) or nose)
+    end
+    local alt = nose + CLIMB
     local gone, along, turns = 0, nil, 0
     while m >= 1e-3 and turns < 4 do
         turns = turns + 1
