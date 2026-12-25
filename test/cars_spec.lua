@@ -1,3 +1,4 @@
+---@diagnostic disable: duplicate-set-field
 -- The plugin's setup with ttymap's hooks stood in for, and a stand-in flight.
 local function with(flight, fn)
     local saved = {
