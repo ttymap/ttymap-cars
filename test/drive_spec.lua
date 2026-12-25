@@ -9,7 +9,7 @@ local function world(opts)
     opts = opts or {}
     return {
         elevation = function(_, lat) return 10 + (lat - LAT) * M_LAT * (opts.slope or 0) end,
-        wall = function(lon, lat, _, heading, distance, o)
+        wall = function(_, lat, _, heading, distance, o)
             if not opts.wall_n then return false end
             local n = (lat - LAT) * M_LAT
             local north = math.cos(math.rad(heading))
@@ -41,7 +41,6 @@ end
 
 local function car(heading) return drive.new({ lon = LON, lat = LAT, heading = heading or 0, ground = 10 }, {}) end
 
-
 -- A bridge deck over flat ground at 10 m (sloping `cross` m a metre east,
 -- if given) `wide` m wide (10 if not given), running north: a ramp from 20 m north rising
 -- 6 m over `rise` m (40 if not given) to 16 m, level on to its end at 120 m.
@@ -61,8 +60,10 @@ local function bridge(cross, wide, rise)
         local r = math.rad(heading)
         for k = 0, math.floor(distance * 10) do
             local m = k / 10
-            local top = w.deck(lon + math.deg(m * math.sin(r) / (6378137 * math.cos(math.rad(lat)))),
-                lat + math.deg(m * math.cos(r) / 6378137))
+            local top = w.deck(
+                lon + math.deg(m * math.sin(r) / (6378137 * math.cos(math.rad(lat)))),
+                lat + math.deg(m * math.cos(r) / 6378137)
+            )
             if top and top >= alt and top - 2 <= alt then return m, top, heading + 180 end
         end
         return false
@@ -348,7 +349,10 @@ describe("cars", function()
             h[id] = start(id).h
         end
         for _, id in ipairs({ "coupe", "wedge", "kei_truck", "city_bus" }) do
-            assert(h.formula.accel > h[id].accel and h.formula.brake > h[id].brake and h.formula.grip > h[id].grip, "formula over " .. id)
+            assert(
+                h.formula.accel > h[id].accel and h.formula.brake > h[id].brake and h.formula.grip > h[id].grip,
+                "formula over " .. id
+            )
         end
         for _, id in ipairs({ "coupe", "wedge", "kei_truck" }) do
             assert(h.city_bus.accel < h[id].accel and h.city_bus.brake < h[id].brake, "bus under " .. id)

@@ -1,3 +1,4 @@
+---@diagnostic disable: duplicate-set-field
 -- The plugin's setup with ttymap's hooks stood in for, and a stand-in flight.
 local function with(flight, fn)
     local saved = {
@@ -17,7 +18,9 @@ local function with(flight, fn)
     local ok, err = pcall(function()
         require("plugin.cars").setup()
         package.loaded["plugin.tps"] = flight
-        for _, f in ipairs(ticks) do f() end
+        for _, f in ipairs(ticks) do
+            f()
+        end
         fn(commands, said)
     end)
     ttymap.on_tick = saved.on_tick
@@ -31,7 +34,12 @@ describe("cars", function()
     it("bring the five cars to the flight loaded after them, by module only", function()
         local brought = {}
         with({ bring = function(m) brought[#brought + 1] = m end }, function(commands)
-            assert(#brought == 5 and brought[1] == "plugin.cars.aircraft.coupe" and brought[5] == "plugin.cars.aircraft.formula", table.concat(brought, ","))
+            assert(
+                #brought == 5
+                    and brought[1] == "plugin.cars.aircraft.coupe"
+                    and brought[5] == "plugin.cars.aircraft.formula",
+                table.concat(brought, ",")
+            )
             assert(commands["Drive: city bus"], "a Drive command each")
         end)
     end)

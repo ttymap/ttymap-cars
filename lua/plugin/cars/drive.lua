@@ -83,9 +83,7 @@ function M.press(input, axis, sign, t, releases)
     input.stream = { slot = slot, axis = axis }
 end
 
-function M.release(input, axis, sign)
-    input.down[axis][sign] = nil
-end
+function M.release(input, axis, sign) input.down[axis][sign] = nil end
 
 -- -1, 0 or 1 for `axis` at time `t`.
 function M.value(input, axis, t)
@@ -186,14 +184,18 @@ local function ground(world, c)
     if not mid then
         local sum, n = 0, 0
         for _, e in ipairs({ front, back, right, left }) do
-            if e then sum, n = sum + e, n + 1 end
+            if e then
+                sum, n = sum + e, n + 1
+            end
         end
         if n == 0 then return nil end
         return sum / n
     end
     local sum, n = mid, 1
     for _, e in ipairs({ front, back, right, left }) do
-        if e then sum, n = sum + e, n + 1 end
+        if e then
+            sum, n = sum + e, n + 1
+        end
     end
     local pitch
     if front and back then
@@ -252,7 +254,7 @@ local MAX_DT = 0.1
 local DROP = 0.6
 
 -- Moves car `c` `dt` seconds on. Returns a notice or nil.
-function M.step(c, dt, world, t, releases)
+function M.step(c, dt, world, t)
     dt = math.min(dt, MAX_DT)
     if dt <= 0 then return end
     local h = c.h
@@ -309,7 +311,9 @@ function M.step(c, dt, world, t, releases)
                 c.speed = c.speed * clamp(kept, 0, 1)
                 local face = m > 0 and along or along + 180
                 -- A glancing hit turns it along the wall; a head-on one just stops it.
-                if kept > 0.3 then c.heading = (c.heading + angle(face - c.heading) * (1 - math.exp(-dt / 0.15))) % 360 end
+                if kept > 0.3 then
+                    c.heading = (c.heading + angle(face - c.heading) * (1 - math.exp(-dt / 0.15))) % 360
+                end
                 c.hits = (c.hits or 0) + 1
             end
         end

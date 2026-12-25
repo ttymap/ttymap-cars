@@ -105,7 +105,14 @@ function M.coupe()
     -- The tail: a dark panel, four round lights and the exhausts.
     local y = -2.31
     face(faces, colors, "#141414", { { 0.95, y, 0.16 }, { 0.95, y, 0.42 }, { -0.95, y, 0.42 }, { -0.95, y, 0.16 } })
-    face(faces, colors, RED, { { 0.95, y, 0.42 }, { 0.95, y, 0.70 }, { 0.80, y, 0.84 }, { -0.80, y, 0.84 }, { -0.95, y, 0.70 }, { -0.95, y, 0.42 } })
+    face(faces, colors, RED, {
+        { 0.95, y, 0.42 },
+        { 0.95, y, 0.70 },
+        { 0.80, y, 0.84 },
+        { -0.80, y, 0.84 },
+        { -0.95, y, 0.70 },
+        { -0.95, y, 0.42 },
+    })
     for _, x in ipairs({ -0.72, -0.42, 0.42, 0.72 }) do
         local pts = {}
         for i = 0, 7 do
@@ -120,15 +127,37 @@ function M.coupe()
         end
     end
     for _, x in ipairs({ -0.42, -0.28, 0.28, 0.42 }) do
-        face(faces, colors, "#8a8f94", { { x - 0.05, y - 0.02, 0.24 }, { x + 0.05, y - 0.02, 0.24 }, { x + 0.05, y - 0.02, 0.33 }, { x - 0.05, y - 0.02, 0.33 } })
+        face(faces, colors, "#8a8f94", {
+            { x - 0.05, y - 0.02, 0.24 },
+            { x + 0.05, y - 0.02, 0.24 },
+            { x + 0.05, y - 0.02, 0.33 },
+            { x - 0.05, y - 0.02, 0.33 },
+        })
     end
     -- The nose: a dark intake and two headlights.
     y = 2.31
-    face(faces, colors, RED, { { -0.80, y, 0.30 }, { 0.80, y, 0.30 }, { 0.86, y, 0.40 }, { 0.60, y, 0.52 }, { -0.60, y, 0.52 }, { -0.86, y, 0.40 } })
+    face(faces, colors, RED, {
+        { -0.80, y, 0.30 },
+        { 0.80, y, 0.30 },
+        { 0.86, y, 0.40 },
+        { 0.60, y, 0.52 },
+        { -0.60, y, 0.52 },
+        { -0.86, y, 0.40 },
+    })
     face(faces, colors, "#141414", { { -0.80, y, 0.16 }, { 0.80, y, 0.16 }, { 0.80, y, 0.30 }, { -0.80, y, 0.30 } })
-    face(faces, colors, "#1a1a1a", { { -0.55, y + 0.01, 0.18 }, { 0.55, y + 0.01, 0.18 }, { 0.55, y + 0.01, 0.32 }, { -0.55, y + 0.01, 0.32 } })
+    face(
+        faces,
+        colors,
+        "#1a1a1a",
+        { { -0.55, y + 0.01, 0.18 }, { 0.55, y + 0.01, 0.18 }, { 0.55, y + 0.01, 0.32 }, { -0.55, y + 0.01, 0.32 } }
+    )
     for _, sx in ipairs({ -1, 1 }) do
-        face(faces, colors, "#fff3c4", { { sx * 0.55, 2.05, 0.60 }, { sx * 0.85, 1.95, 0.58 }, { sx * 0.86, 2.2, 0.44 }, { sx * 0.6, 2.28, 0.5 } })
+        face(
+            faces,
+            colors,
+            "#fff3c4",
+            { { sx * 0.55, 2.05, 0.60 }, { sx * 0.85, 1.95, 0.58 }, { sx * 0.86, 2.2, 0.44 }, { sx * 0.6, 2.28, 0.5 } }
+        )
     end
     for _, x in ipairs({ 1.0, -1.0 }) do
         for _, wy in ipairs({ 1.45, -1.40 }) do
@@ -161,7 +190,12 @@ function M.wedge()
     -- Side intakes behind the doors.
     for _, sx in ipairs({ -1, 1 }) do
         local x = sx * 1.01
-        face(faces, colors, "#141414", { { x, -0.55, 0.38 }, { x, -1.35, 0.30 }, { x, -1.35, 0.70 }, { x, -0.55, 0.68 } })
+        face(
+            faces,
+            colors,
+            "#141414",
+            { { x, -0.55, 0.38 }, { x, -1.35, 0.30 }, { x, -1.35, 0.70 }, { x, -0.55, 0.68 } }
+        )
         -- The scissor door's cut, its hinge at the front.
         seg(segs, { x, 1.05, 0.62 }, { x, -0.55, 0.70 })
         seg(segs, { x, -0.55, 0.70 }, { x, -0.55, 0.20 })
@@ -170,16 +204,48 @@ function M.wedge()
     -- The tail: a dark panel, a thin light across it and the exhausts.
     local y = -2.31
     face(faces, colors, "#151515", { { 1.0, y, 0.16 }, { 1.0, y, 0.50 }, { -1.0, y, 0.50 }, { -1.0, y, 0.16 } })
-    face(faces, colors, YEL, { { 1.0, y, 0.50 }, { 1.0, y, 0.82 }, { 0.9, y, 0.88 }, { -0.9, y, 0.88 }, { -1.0, y, 0.82 }, { -1.0, y, 0.50 } })
+    face(faces, colors, YEL, {
+        { 1.0, y, 0.50 },
+        { 1.0, y, 0.82 },
+        { 0.9, y, 0.88 },
+        { -0.9, y, 0.88 },
+        { -1.0, y, 0.82 },
+        { -1.0, y, 0.50 },
+    })
     for _, sx in ipairs({ -1, 1 }) do
-        face(faces, colors, "#ff1a00", { { sx * 0.15, y - 0.01, 0.70 }, { sx * 0.95, y - 0.01, 0.70 }, { sx * 0.95, y - 0.01, 0.78 }, { sx * 0.15, y - 0.01, 0.78 } })
-        face(faces, colors, "#ff1a00", { { sx * 0.95, y - 0.01, 0.78 }, { sx * 0.80, y - 0.01, 0.60 }, { sx * 0.86, y - 0.01, 0.60 }, { sx * 0.99, y - 0.01, 0.74 } })
+        face(faces, colors, "#ff1a00", {
+            { sx * 0.15, y - 0.01, 0.70 },
+            { sx * 0.95, y - 0.01, 0.70 },
+            { sx * 0.95, y - 0.01, 0.78 },
+            { sx * 0.15, y - 0.01, 0.78 },
+        })
+        face(faces, colors, "#ff1a00", {
+            { sx * 0.95, y - 0.01, 0.78 },
+            { sx * 0.80, y - 0.01, 0.60 },
+            { sx * 0.86, y - 0.01, 0.60 },
+            { sx * 0.99, y - 0.01, 0.74 },
+        })
     end
-    face(faces, colors, "#8a8f94", { { -0.12, y - 0.02, 0.30 }, { 0.12, y - 0.02, 0.30 }, { 0.12, y - 0.02, 0.42 }, { -0.12, y - 0.02, 0.42 } })
+    face(
+        faces,
+        colors,
+        "#8a8f94",
+        { { -0.12, y - 0.02, 0.30 }, { 0.12, y - 0.02, 0.30 }, { 0.12, y - 0.02, 0.42 }, { -0.12, y - 0.02, 0.42 } }
+    )
     -- The wing on two struts.
     local wz, wy0, wy1 = 1.28, -1.92, -2.32
-    face(faces, colors, "#151515", { { -0.98, wy0, wz }, { 0.98, wy0, wz }, { 0.98, wy1, wz + 0.06 }, { -0.98, wy1, wz + 0.06 } })
-    face(faces, colors, "#151515", { { -0.98, wy1, wz + 0.06 }, { 0.98, wy1, wz + 0.06 }, { 0.98, wy1, wz - 0.06 }, { -0.98, wy1, wz - 0.06 } })
+    face(
+        faces,
+        colors,
+        "#151515",
+        { { -0.98, wy0, wz }, { 0.98, wy0, wz }, { 0.98, wy1, wz + 0.06 }, { -0.98, wy1, wz + 0.06 } }
+    )
+    face(
+        faces,
+        colors,
+        "#151515",
+        { { -0.98, wy1, wz + 0.06 }, { 0.98, wy1, wz + 0.06 }, { 0.98, wy1, wz - 0.06 }, { -0.98, wy1, wz - 0.06 } }
+    )
     for _, x in ipairs({ -0.55, 0.55 }) do
         face(faces, colors, "#151515", { { x, -2.0, 0.90 }, { x, -2.25, 0.88 }, { x, -2.25, wz }, { x, -2.0, wz } })
         seg(segs, { x, -2.1, 0.9 }, { x, -2.1, wz })
@@ -189,7 +255,12 @@ function M.wedge()
     y = 2.31
     face(faces, colors, "#151515", { { -0.88, y, 0.16 }, { 0.88, y, 0.16 }, { 0.92, y, 0.32 }, { -0.92, y, 0.32 } })
     for _, sx in ipairs({ -1, 1 }) do
-        face(faces, colors, "#fff8e0", { { sx * 0.45, 2.1, 0.44 }, { sx * 0.88, 1.85, 0.50 }, { sx * 0.9, 1.95, 0.46 }, { sx * 0.5, 2.2, 0.41 } })
+        face(
+            faces,
+            colors,
+            "#fff8e0",
+            { { sx * 0.45, 2.1, 0.44 }, { sx * 0.88, 1.85, 0.50 }, { sx * 0.9, 1.95, 0.46 }, { sx * 0.5, 2.2, 0.41 } }
+        )
     end
     for _, x in ipairs({ 1.0, -1.0 }) do
         for _, wy in ipairs({ 1.45, -1.45 }) do
@@ -207,15 +278,6 @@ end
 -- A flat rectangle across the car at y from (x0, z0) to (x1, z1).
 local function across(faces, colors, color, y, x0, z0, x1, z1)
     face(faces, colors, color, { { x0, y, z0 }, { x1, y, z0 }, { x1, y, z1 }, { x0, y, z1 } })
-end
-
--- A box from (x0, y0, z0) to (x1, y1, z1), its top and four sides.
-local function box(faces, colors, color, x0, y0, z0, x1, y1, z1)
-    face(faces, colors, color, { { x0, y0, z1 }, { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 } })
-    side(faces, colors, color, x0, y0, z0, y1, z1)
-    side(faces, colors, color, x1, y0, z0, y1, z1)
-    across(faces, colors, color, y0, x0, z0, x1, z1)
-    across(faces, colors, color, y1, x0, z0, x1, z1)
 end
 
 -- An open wheel: a tyre `w` metres wide between x and x + w (w < 0 inward),
@@ -265,7 +327,12 @@ function M.kei_truck()
     -- The flat front: a tall windscreen, a dark grille and round lamps.
     local y = 1.71
     across(faces, colors, WHITE, y, -0.70, 0.16, 0.70, 0.92)
-    face(faces, colors, GLASS, { { -0.64, y + 0.01, 1.00 }, { 0.64, y + 0.01, 1.00 }, { 0.60, y - 0.05, 1.55 }, { -0.60, y - 0.05, 1.55 } })
+    face(
+        faces,
+        colors,
+        GLASS,
+        { { -0.64, y + 0.01, 1.00 }, { 0.64, y + 0.01, 1.00 }, { 0.60, y - 0.05, 1.55 }, { -0.60, y - 0.05, 1.55 } }
+    )
     across(faces, colors, "#2b2f33", y + 0.01, -0.40, 0.60, 0.40, 0.78)
     across(faces, colors, "#3a3d40", y + 0.01, -0.72, 0.16, 0.72, 0.34)
     for _, sx in ipairs({ -1, 1 }) do
@@ -335,7 +402,16 @@ function M.city_bus()
     for _, sx in ipairs({ -1, 1 }) do
         local x = sx * (W + 0.01)
         side(faces, colors, BAND, x, L - 0.3, 1.02, -L + 0.3, 1.22)
-        local panes = { { 4.35, 3.55 }, { 3.45, 2.25 }, { 2.15, 0.95 }, { 0.85, -0.35 }, { -0.45, -1.65 }, { -1.75, -2.95 }, { -3.05, -4.25 }, { -4.35, -4.90 } }
+        local panes = {
+            { 4.35, 3.55 },
+            { 3.45, 2.25 },
+            { 2.15, 0.95 },
+            { 0.85, -0.35 },
+            { -0.45, -1.65 },
+            { -1.75, -2.95 },
+            { -3.05, -4.25 },
+            { -4.35, -4.90 },
+        }
         for _, p in ipairs(panes) do
             side(faces, colors, GLASS, x, p[1], 1.40, p[2], 2.70)
         end
@@ -428,7 +504,12 @@ function M.formula()
     -- The front wing on the nose, with endplates.
     local fy0, fy1 = 2.85, 2.40
     face(faces, colors, DARK, { { -1.0, fy0, 0.10 }, { 1.0, fy0, 0.10 }, { 1.0, fy1, 0.16 }, { -1.0, fy1, 0.16 } })
-    face(faces, colors, WHITE, { { -1.0, fy1 + 0.05, 0.20 }, { 1.0, fy1 + 0.05, 0.20 }, { 1.0, fy1 - 0.10, 0.26 }, { -1.0, fy1 - 0.10, 0.26 } })
+    face(
+        faces,
+        colors,
+        WHITE,
+        { { -1.0, fy1 + 0.05, 0.20 }, { 1.0, fy1 + 0.05, 0.20 }, { 1.0, fy1 - 0.10, 0.26 }, { -1.0, fy1 - 0.10, 0.26 } }
+    )
     for _, sx in ipairs({ -1, 1 }) do
         side(faces, colors, PUR, sx * 1.0, fy0, 0.06, fy1 - 0.12, 0.30)
     end
@@ -436,7 +517,12 @@ function M.formula()
     -- The rear wing: two elements between tall endplates, on a pylon.
     local ry0, ry1 = -2.45, -2.82
     face(faces, colors, DARK, { { -0.52, ry0, 0.86 }, { 0.52, ry0, 0.86 }, { 0.52, ry1, 0.90 }, { -0.52, ry1, 0.90 } })
-    face(faces, colors, WHITE, { { -0.52, ry1, 0.92 }, { 0.52, ry1, 0.92 }, { 0.52, ry1 + 0.05, 1.00 }, { -0.52, ry1 + 0.05, 1.00 } })
+    face(
+        faces,
+        colors,
+        WHITE,
+        { { -0.52, ry1, 0.92 }, { 0.52, ry1, 0.92 }, { 0.52, ry1 + 0.05, 1.00 }, { -0.52, ry1 + 0.05, 1.00 } }
+    )
     across(faces, colors, DARK, ry1, -0.52, 0.86, 0.52, 0.92)
     for _, sx in ipairs({ -1, 1 }) do
         side(faces, colors, PUR, sx * 0.53, ry0 + 0.05, 0.30, ry1 - 0.03, 1.02)
