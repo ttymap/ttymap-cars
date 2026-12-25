@@ -371,10 +371,10 @@ describe("cars", function()
 end)
 
 describe("a car to tps", function()
-    it("says Drive and has no height dial", function()
+    it("says Drive, has no height dial and a level seat", function()
         for _, id in ipairs({ "coupe", "wedge", "kei_truck", "city_bus", "formula" }) do
             local a = require("plugin.cars.aircraft." .. id)
-            assert(a.title == "Drive" and a.height == false, id)
+            assert(a.title == "Drive" and a.height == false and a.level == true, id)
         end
     end)
 end)
