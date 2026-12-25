@@ -1,0 +1,38 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: ttymap test on the latest release and on the one in ttymap-version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh release view -R Kohei-Wada/ttymap --json tagName -q .tagName)
+          if [ -f ttymap-version ]; then
+            pinned=v$(sed 's/^v//' ttymap-version)
+            # `ttymap test` came with v0.16.0.
+            if [ "$(printf '%s\n' v0.16.0 "$pinned" | sort -V | head -1)" = v0.16.0 ] && [ "$pinned" != "$tags" ]; then
+              tags="$tags $pinned"
+            fi
+          fi
+          status=0
+          for tag in $tags; do
+            archive="ttymap-$tag-x86_64-unknown-linux-gnu.tar.gz"
+            dir="$RUNNER_TEMP/$tag"
+            mkdir -p "$dir"
+            gh release download "$tag" -R Kohei-Wada/ttymap -D "$dir" -p "$archive" -p SHA256SUMS
+            (cd "$dir" && grep " $archive\$" SHA256SUMS | sha256sum -c - && tar -xzf "$archive")
+            home="$dir/${archive%.tar.gz}"
+            # The flight plugin, plugin.tps, comes from ttymap's own repository at the release's tag.
+            git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" --filter=blob:none --sparse https://github.com/Kohei-Wada/ttymap "$dir/src"
+            git -C "$dir/src" sparse-checkout set plugins/lua
+            export TTYMAP_PLUGINS="$dir/src/plugins/lua"
+            echo "::group::ttymap $tag"
+            TTYMAP_RUNTIME="$home/runtime" "$home/ttymap" test || status=1
+            echo "::endgroup::"
+          done
+          exit $status
