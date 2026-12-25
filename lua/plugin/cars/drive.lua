@@ -2,9 +2,10 @@
 -- reverse, steering that tightens with speed, standing on the ground and
 -- stopped by buildings, sliding along their walls.
 --
--- `step` asks the world through `world.elevation(lon, lat)` and
--- `world.wall(lon, lat, alt, heading, distance, opts)`, as `ttymap.world`
--- answers them, so a test can hand it a made-up world.
+-- `step` asks the world through `world.elevation(lon, lat)`,
+-- `world.wall(lon, lat, alt, heading, distance, opts)` and, where there
+-- are, `world.deck` and `world.tunnel`, as `ttymap.world` answers them, so
+-- a test can hand it a made-up world.
 
 local M = {}
 
@@ -160,6 +161,7 @@ local CROSS = 0.35
 -- to its ends and a narrow one keeps to its own lane. Where a bridge
 -- deck is under it, the deck is the ground: asked from a little above the
 -- car, so it climbs a ramp but not a deck overhead, and with no lean across.
+-- In a tunnel, so too its floor, under the hill.
 local SPREAD = 4
 -- Metres over the car's wheels a deck it may drive onto can stand.
 local REACH = 1.2
@@ -168,6 +170,8 @@ local OFF = 1.5
 local function ground(world, c)
     local function at(b, m)
         local lon, lat = M.move(c.lon, c.lat, b, m)
+        local floor = world.tunnel and world.tunnel(lon, lat, c.alt + REACH)
+        if floor then return floor, true end
         local e = world.elevation(lon, lat)
         local d = world.deck and world.deck(lon, lat, c.alt + REACH)
         if d and (not e or d > e) then return d, true end

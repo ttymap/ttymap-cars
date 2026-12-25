@@ -61,12 +61,11 @@ function M.car(spec)
         keys = M.KEYS,
         start = function(at) return drive.new(at, h) end,
         step = function(c, dt, ground_at)
-            return drive.step(
-                c,
-                dt,
-                { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck },
-                ttymap.now()
-            )
+            local world = { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck }
+            -- nil before ttymap has tunnels.
+            ---@diagnostic disable-next-line: undefined-field
+            world.tunnel = ttymap.world.tunnel
+            return drive.step(c, dt, world, ttymap.now())
         end,
         pose = drive.pose,
         hud = hud,

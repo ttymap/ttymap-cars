@@ -84,6 +84,42 @@ local function coast_to(c, w, n)
     return drop
 end
 
+-- A hill 60 m high from `HILL[1]` to `HILL[2]` m north over ground rising
+-- 2 cm a metre, and with `tunnel` a road tunnel 10 m wide through it from
+-- foot to foot, its floor straight between the ground at its mouths.
+local HILL = { 40, 240 }
+local function base(n) return 10 + 0.02 * n end
+local function hill(tunnel)
+    local w = world()
+    w.elevation = function(_, lat)
+        local n = (lat - LAT) * M_LAT
+        local bump = (n > HILL[1] and n < HILL[2]) and 60 * math.sin(math.pi * (n - HILL[1]) / (HILL[2] - HILL[1])) or 0
+        return base(n) + bump
+    end
+    if tunnel then
+        w.tunnel = function(lon, lat, alt)
+            local n, e = (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT))
+            if math.abs(e) > 5 or n < HILL[1] or n > HILL[2] then return false end
+            local floor = base(n)
+            return alt >= floor and alt <= floor + 5 and floor or false
+        end
+    end
+    return w
+end
+
+-- Drives `seconds` on full throttle; the highest it went over the
+-- ground under the hill.
+local function highest(c, w, seconds)
+    c.input = drive.new_input()
+    drive.press(c.input, "throttle", 1, 0, true)
+    local top = 0
+    for i = 1, math.floor(seconds * 60 + 0.5) do
+        drive.step(c, 1 / 60, w, i / 60)
+        top = math.max(top, c.alt - base(north_of(c)))
+    end
+    return top
+end
+
 describe("car", function()
     it("speeds up to 100 km/h in about three seconds", function()
         local c, w = car(), world()
@@ -253,6 +289,30 @@ describe("car", function()
         assert(math.abs(c.alt - 10) < 0.05, "down on the ground, got " .. c.alt)
         -- Six metres down takes 1.1 s at 1 g.
         assert(falling > 0.8 and falling < 1.5, "falls like a car, took " .. falling .. " s")
+    end)
+
+    it("drives through a tunnel under a hill, not over it", function()
+        local c = car()
+        local top = highest(c, hill(true), 12)
+        assert(north_of(c) > HILL[2], "through, at " .. north_of(c))
+        assert(top < 0.5, "never up the hill, rose " .. top .. " m")
+    end)
+
+    it("drives over the hill where ttymap has no tunnels, as on 0.17.0", function()
+        local c = car()
+        local top = highest(c, hill(false), 12)
+        assert(top > 50, "over the hill, rose " .. top .. " m")
+    end)
+
+    it("stays on the hill over a tunnel", function()
+        local w = hill(true)
+        local mid = (HILL[1] + HILL[2]) / 2
+        local c = drive.new(
+            { lon = LON, lat = LAT + mid / M_LAT, heading = 90, ground = w.elevation(LON, LAT + mid / M_LAT) },
+            {}
+        )
+        run(c, w, 2, { throttle = 1 })
+        assert(math.abs(c.alt - w.elevation(c.lon, c.lat)) < 0.5, "on the hilltop, got " .. c.alt)
     end)
 end)
 

@@ -35,7 +35,8 @@ where the map is centred: the car starts there, facing as the map faces.
 | `f` | Stop |
 
 The cars keep to the ground, climb ramps onto bridges and expressways,
-and stop at walls. They cannot drive through tunnels yet.
+and stop at walls. They drive through road tunnels where ttymap knows
+them, after 0.17.0; on 0.17.0 they go over the hill.
 
 ## The cars
 
