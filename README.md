@@ -35,7 +35,7 @@ where the map is centred: the car starts there, facing as the map faces.
 | `f` | Stop |
 
 The cars keep to the ground, climb ramps onto bridges and expressways,
-and stop at walls.
+and stop at walls. They cannot drive through tunnels yet.
 
 ## The cars
 
