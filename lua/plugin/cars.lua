@@ -26,7 +26,10 @@ local function drive(car)
     local cam = ttymap.map.camera()
     local ok, err = pcall(tps.fly, car.id, { lon = cam.lon, lat = cam.lat, heading = cam.heading })
     if not ok then
-        ttymap.notify("Drive: the " .. car.label:sub(8) .. " is not in the flight (" .. tostring(err) .. ")", { level = "warn" })
+        ttymap.notify(
+            "Drive: the " .. car.label:sub(8) .. " is not in the flight (" .. tostring(err) .. ")",
+            { level = "warn" }
+        )
     end
 end
 

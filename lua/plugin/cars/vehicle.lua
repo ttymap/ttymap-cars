@@ -59,11 +59,14 @@ function M.car(spec)
         -- Only its top speed: the flight's speed dial ends there.
         handling = { max_speed = h.top },
         keys = M.KEYS,
-        start = function(at, old)
-            return drive.new(at, h)
-        end,
+        start = function(at, old) return drive.new(at, h) end,
         step = function(c, dt, ground_at)
-            return drive.step(c, dt, { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck }, ttymap.now())
+            return drive.step(
+                c,
+                dt,
+                { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck },
+                ttymap.now()
+            )
         end,
         pose = drive.pose,
         hud = hud,
