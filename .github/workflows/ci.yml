@@ -1,0 +1,9 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  lua-lint:
+    uses: ttymap/.github/.github/workflows/lua-lint.yml@main
+  test:
+    uses: ttymap/.github/.github/workflows/test.yml@main
