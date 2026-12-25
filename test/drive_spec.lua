@@ -9,7 +9,7 @@ local function world(opts)
     opts = opts or {}
     return {
         elevation = function(_, lat) return 10 + (lat - LAT) * M_LAT * (opts.slope or 0) end,
-        wall = function(lon, lat, _, heading, distance, o)
+        wall = function(_, lat, _, heading, distance, o)
             if not opts.wall_n then return false end
             local n = (lat - LAT) * M_LAT
             local north = math.cos(math.rad(heading))

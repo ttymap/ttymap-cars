@@ -280,15 +280,6 @@ local function across(faces, colors, color, y, x0, z0, x1, z1)
     face(faces, colors, color, { { x0, y, z0 }, { x1, y, z0 }, { x1, y, z1 }, { x0, y, z1 } })
 end
 
--- A box from (x0, y0, z0) to (x1, y1, z1), its top and four sides.
-local function box(faces, colors, color, x0, y0, z0, x1, y1, z1)
-    face(faces, colors, color, { { x0, y0, z1 }, { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 } })
-    side(faces, colors, color, x0, y0, z0, y1, z1)
-    side(faces, colors, color, x1, y0, z0, y1, z1)
-    across(faces, colors, color, y0, x0, z0, x1, z1)
-    across(faces, colors, color, y1, x0, z0, x1, z1)
-end
-
 -- An open wheel: a tyre `w` metres wide between x and x + w (w < 0 inward),
 -- its tread and both faces.
 local function tyre(faces, colors, segs, x, w, y, r)

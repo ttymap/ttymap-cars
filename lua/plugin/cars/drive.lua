@@ -254,7 +254,7 @@ local MAX_DT = 0.1
 local DROP = 0.6
 
 -- Moves car `c` `dt` seconds on. Returns a notice or nil.
-function M.step(c, dt, world, t, releases)
+function M.step(c, dt, world, t)
     dt = math.min(dt, MAX_DT)
     if dt <= 0 then return end
     local h = c.h

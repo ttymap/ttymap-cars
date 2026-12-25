@@ -59,7 +59,7 @@ function M.car(spec)
         -- Only its top speed: the flight's speed dial ends there.
         handling = { max_speed = h.top },
         keys = M.KEYS,
-        start = function(at, old) return drive.new(at, h) end,
+        start = function(at) return drive.new(at, h) end,
         step = function(c, dt, ground_at)
             return drive.step(
                 c,
