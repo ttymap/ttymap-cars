@@ -62,3 +62,11 @@ The ids are `coupe`, `wedge`, `kei_truck`, `city_bus` and `formula`. Their
 *Drive* commands stay in the palette and say that the car is not in the
 flight.
 
+## License
+
+Dual-licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <https://opensource.org/licenses/MIT>)
+
+at your option.
