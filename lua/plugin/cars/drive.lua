@@ -2,9 +2,10 @@
 -- reverse, steering that tightens with speed, standing on the ground and
 -- stopped by buildings, sliding along their walls.
 --
--- `step` asks the world through `world.elevation(lon, lat)` and
--- `world.wall(lon, lat, alt, heading, distance, opts)`, as `ttymap.world`
--- answers them, so a test can hand it a made-up world.
+-- `step` asks the world through `world.elevation(lon, lat)`,
+-- `world.wall(lon, lat, alt, heading, distance, opts)` and, where there
+-- are, `world.deck` and `world.tunnel`, as `ttymap.world` answers them, so
+-- a test can hand it a made-up world.
 
 local M = {}
 
@@ -160,6 +161,7 @@ local CROSS = 0.35
 -- to its ends and a narrow one keeps to its own lane. Where a bridge
 -- deck is under it, the deck is the ground: asked from a little above the
 -- car, so it climbs a ramp but not a deck overhead, and with no lean across.
+-- In a tunnel, so too its floor, under the hill.
 local SPREAD = 4
 -- Metres over the car's wheels a deck it may drive onto can stand.
 local REACH = 1.2
@@ -168,6 +170,8 @@ local OFF = 1.5
 local function ground(world, c)
     local function at(b, m)
         local lon, lat = M.move(c.lon, c.lat, b, m)
+        local floor = world.tunnel and world.tunnel(lon, lat, c.alt + REACH)
+        if floor then return floor, true end
         local e = world.elevation(lon, lat)
         local d = world.deck and world.deck(lon, lat, c.alt + REACH)
         if d and (not e or d > e) then return d, true end
@@ -217,9 +221,13 @@ local CLIMB = 0.8
 local function slide(world, c, bearing, m)
     local width = c.h.width + 0.4
     -- From the deck its nose goes onto, if higher: a steep ramp's rise is driven up, not hit.
-    local lon, lat = M.move(c.lon, c.lat, bearing, m + c.h.length / 2)
-    local nose = world.deck and world.deck(lon, lat, c.alt + REACH)
-    local alt = math.max(c.alt, nose or c.alt) + CLIMB
+    -- Walls are met by a disc as wide as the car, half that ahead of its nose.
+    local nose = c.alt
+    for _, past in ipairs({ 0, width / 2 + 0.5 }) do
+        local lon, lat = M.move(c.lon, c.lat, bearing, m + c.h.length / 2 + past)
+        nose = math.max(nose, world.deck and world.deck(lon, lat, c.alt + REACH) or nose)
+    end
+    local alt = nose + CLIMB
     local gone, along, turns = 0, nil, 0
     while m >= 1e-3 and turns < 4 do
         turns = turns + 1
