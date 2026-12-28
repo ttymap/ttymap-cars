@@ -23,9 +23,12 @@ end
 -- Keys. Where the terminal sends releases, a key acts from its press to its
 -- release. Elsewhere a press acts at once and lasts while the terminal's
 -- repeats keep coming: the first press waits out its repeat delay, learned
--- from the repeats seen; a tapped steer is short, so a tap aims.
+-- from the repeats seen; a tapped steer is short, so a tap aims. A key
+-- held before goes on while the newer key may yet repeat, and CARRY
+-- seconds after its repeats stop: nobody can tell if it is still held.
 local learn = { delay = 0.55, interval = 0.035 }
 local STEER_TAP = 0.15
+local CARRY = 1
 local AXES = { "throttle", "brake", "steer" }
 
 local function first_hold(axis) return axis == "steer" and STEER_TAP or learn.delay + 0.1 end
@@ -35,6 +38,12 @@ local function live(slot, axis, t)
     if not slot.last then return false end
     local limit = slot.count == 1 and first_hold(axis) or repeat_hold()
     return t - slot.last < limit
+end
+
+local function carries(slot, t)
+    if not slot.last then return false end
+    local limit = slot.count == 1 and learn.delay + 0.1 or repeat_hold()
+    return t - slot.last < limit + CARRY
 end
 
 function M.new_input()
@@ -81,7 +90,7 @@ function M.press(input, axis, sign, t, releases)
             o.carried = true
         end
     end
-    input.stream = { slot = slot, axis = axis }
+    input.stream = slot
 end
 
 function M.release(input, axis, sign) input.down[axis][sign] = nil end
@@ -97,7 +106,7 @@ function M.value(input, axis, t)
     local slot = input[axis]
     if live(slot, axis, t) then return slot.sign end
     local s = input.stream
-    if slot.carried and s and s.slot ~= slot and live(s.slot, s.axis, t) then return slot.sign end
+    if slot.carried and s and s ~= slot and carries(s, t) then return slot.sign end
     slot.carried = false
     return 0
 end
