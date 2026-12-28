@@ -24,6 +24,7 @@ local function world(opts)
 end
 
 local function north_of(c) return (c.lat - LAT) * M_LAT end
+local function angle_off(a, b) return (a - b + 180) % 360 - 180 end
 local function east_of(c) return (c.lon - LON) * M_LAT * math.cos(math.rad(LAT)) end
 
 -- Runs `seconds` of 60 Hz steps, holding `keys` ({ axis = sign }) where
@@ -439,6 +440,188 @@ describe("car", function()
         )
         run(c, w, 2, { throttle = 1 })
         assert(math.abs(c.alt - w.elevation(c.lon, c.lat)) < 0.5, "on the hilltop, got " .. c.alt)
+    end)
+end)
+
+-- A bay: dry ground at 10 m up to a quay `SHORE` m north, water past it
+-- at 0 m; `wet(n, e)`, if given, says where the water is instead, nil
+-- where it is not known.
+local SHORE = 60
+local function bay(wet)
+    local w = world()
+    local function at(lon, lat) return (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT)) end
+    local function water(lon, lat)
+        local n, e = at(lon, lat)
+        if wet then return wet(n, e) end
+        return n > SHORE
+    end
+    w.water = water
+    w.elevation = function(lon, lat) return water(lon, lat) and 0 or 10 end
+    return w
+end
+
+-- Drives `seconds` at 60 Hz holding `keys` ({ axis = sign }) with
+-- releases, from time `t0`; `each(t)` is called every step. The time it ends at.
+local function hold(c, w, seconds, keys, t0, each)
+    for axis, sign in pairs(keys or {}) do
+        drive.press(c.input, axis, sign, t0 or 0, true)
+    end
+    local t = t0 or 0
+    for _ = 1, math.floor(seconds * 60 + 0.5) do
+        t = t + 1 / 60
+        local notice = drive.step(c, 1 / 60, w, t)
+        if each then each(t, notice) end
+    end
+    return t
+end
+
+describe("in water", function()
+    it("sinks out in the bay in a second or two, then stands on the dry ground it came from, facing as then", function()
+        local c, w = car(), bay()
+        local deep, sunk, back, said
+        hold(c, w, 12, { throttle = 1 }, 0, function(t, notice)
+            if not deep and north_of(c) > SHORE + 40 then deep = t end
+            if not sunk and c.alt < -1 then sunk = t end
+            if not back and sunk and north_of(c) < SHORE then
+                back = t
+                said = notice
+            end
+        end)
+        assert(deep and sunk and back, "sank and came back")
+        assert(back - deep >= 1 and back - deep <= 2.5, "back " .. (back - deep) .. " s after it was deep in")
+        assert(north_of(c) < SHORE - 15 and north_of(c) > 0, "back on the ground it drove, at " .. north_of(c))
+        assert(math.abs(east_of(c)) < 0.5 and math.abs(angle_off(c.heading, 0)) < 1, "where and as it drove")
+        assert(math.abs(c.alt - 10) < 0.5, "on the ground, at " .. c.alt)
+        assert(said and said:find("sank"), "says so")
+    end)
+
+    it("stands still with the throttle still held, and goes when it is let go and pressed again", function()
+        local c, w = car(), bay()
+        local back
+        local t = hold(c, w, 12, { throttle = 1 }, 0, function(_, notice) back = back or notice end)
+        assert(back, "came back")
+        local n = north_of(c)
+        t = hold(c, w, 2, nil, t)
+        assert(c.speed == 0 and math.abs(north_of(c) - n) < 0.01, "stands, throttle held")
+        drive.release(c.input, "throttle", 1)
+        t = hold(c, w, 0.5, nil, t)
+        hold(c, w, 1, { throttle = 1 }, t)
+        assert(c.speed > 5, "goes again, at " .. c.speed)
+    end)
+
+    it("stands still without releases while the throttle's repeats come, then goes", function()
+        local c, w = car(), bay()
+        c.input = drive.new_input()
+        local t, back = 0, nil
+        while t < 14 and not back do
+            t = t + 1 / 60
+            drive.press(c.input, "throttle", 1, t, false)
+            back = drive.step(c, 1 / 60, w, t)
+        end
+        assert(back, "came back")
+        local n = north_of(c)
+        for _ = 1, 120 do
+            t = t + 1 / 60
+            drive.press(c.input, "throttle", 1, t, false)
+            drive.step(c, 1 / 60, w, t)
+        end
+        assert(math.abs(north_of(c) - n) < 0.01, "stands while the repeats come")
+        t = hold(c, w, 1.5, nil, t)
+        for _ = 1, 60 do
+            t = t + 1 / 60
+            drive.press(c.input, "throttle", 1, t, false)
+            drive.step(c, 1 / 60, w, t)
+        end
+        assert(c.speed > 2, "goes on a new press, at " .. c.speed)
+    end)
+
+    it("does not sink on a road along the quay, where the water's cells reach over it", function()
+        local w = bay(function(n) return n > 45 end)
+        local c = drive.new({ lon = LON, lat = LAT + 50 / M_LAT, heading = 90, ground = 0 }, {})
+        hold(c, w, 20, { throttle = 1 })
+        assert(east_of(c) > 300 and math.abs(c.alt) < 0.5 and c.speed > 10, "drove on along the quay")
+    end)
+
+    it("does not sink crossing a canal 60 m wide slowly, on a bridge the map does not know", function()
+        local w = bay(function(n) return n > 100 and n < 160 end)
+        local c = car()
+        c.h.top = 4
+        hold(c, w, 70, { throttle = 1 })
+        assert(north_of(c) > 200, "crossed, at " .. north_of(c))
+    end)
+
+    it("does not sink where the water is not known", function()
+        local c, w = car(), bay(function(n) return n <= SHORE and false or nil end)
+        hold(c, w, 12, { throttle = 1 })
+        assert(north_of(c) > 200, "drove on, at " .. north_of(c))
+    end)
+
+    it("does not sink in a world without water, as before", function()
+        local c, w = car(), bay()
+        w.water = nil
+        hold(c, w, 12, { throttle = 1 })
+        assert(north_of(c) > 200, "drove on, at " .. north_of(c))
+    end)
+
+    it("never sinks on a bridge over the bay", function()
+        local w = bay()
+        w.deck = function(_, lat, alt)
+            local top = 10
+            if (lat - LAT) * M_LAT < SHORE - 5 or (alt and top > alt) then return false end
+            return top
+        end
+        local c = car()
+        hold(c, w, 15, { throttle = 1 })
+        assert(north_of(c) > 700 and math.abs(c.alt - 10) < 0.5, "drove over, at " .. north_of(c))
+    end)
+
+    it("never sinks in a tunnel under the bay", function()
+        local w = bay()
+        w.tunnel = function(_, lat, alt)
+            local floor = -20
+            if (lat - LAT) * M_LAT < SHORE + 10 or alt > floor + 5 then return false end
+            return floor
+        end
+        local c = car()
+        hold(c, w, 4, { throttle = 1 })
+        c.alt = -20
+        hold(c, w, 15, { throttle = 1 })
+        assert(north_of(c) > 700 and math.abs(c.alt + 20) < 0.5, "drove through, at " .. north_of(c))
+    end)
+
+    it("does not sink where it started on the water, with no dry ground to come back to", function()
+        local w = bay()
+        local c = drive.new({ lon = LON, lat = LAT + 500 / M_LAT, heading = 0, ground = 0 }, {})
+        hold(c, w, 10, { throttle = 1 })
+        assert(north_of(c) > 700 and not c.ended, "drove on, at " .. north_of(c))
+    end)
+
+    it("comes back to ground that is still dry and not inside a building", function()
+        local dry_to = SHORE
+        local w = bay(function(n) return n > dry_to end)
+        w.roof = function(_, lat)
+            local n = (lat - LAT) * M_LAT
+            return n > 20 and n < 35 and 40 or false
+        end
+        local c = car()
+        local back
+        hold(c, w, 12, { throttle = 1 }, 0, function(_, notice)
+            if c.alt < -1 then dry_to = 40 end
+            back = back or notice
+        end)
+        assert(back, "came back")
+        local n = north_of(c)
+        assert(n < 20, "short of the water and the building, at " .. n)
+    end)
+
+    it("ends the drive where no ground it drove is dry any more", function()
+        local flooded = false
+        local w = bay(function(n) return flooded or n > SHORE end)
+        local c = car()
+        hold(c, w, 12, { throttle = 1 }, 0, function()
+            if c.alt < -1 then flooded = true end
+        end)
+        assert(c.ended == "sank", "ended: " .. tostring(c.ended))
     end)
 end)
 

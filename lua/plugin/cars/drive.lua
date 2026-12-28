@@ -4,8 +4,8 @@
 --
 -- `step` asks the world through `world.elevation(lon, lat)`,
 -- `world.wall(lon, lat, alt, heading, distance, opts)` and, where there
--- are, `world.deck` and `world.tunnel`, as `ttymap.world` answers them, so
--- a test can hand it a made-up world.
+-- are, `world.deck`, `world.tunnel`, `world.water` and `world.roof`, as
+-- `ttymap.world` answers them, so a test can hand it a made-up world.
 
 local M = {}
 
@@ -151,6 +151,7 @@ function M.new(at, handling)
         lean = 0,
         h = M.handling(handling),
         input = M.new_input(),
+        trail = {},
     }
 end
 
@@ -267,6 +268,78 @@ local function slide(world, c, bearing, m)
     return gone, along
 end
 
+-- Water comes in ~40 m cells that cover quays and canals under unknown bridges: sink only DEEP m out.
+local DEEP, HOLD, SINK, SINK_TIME, BACK = 40, 0.5, 3, 1.2, 20
+local TRAIL_GAP, TRAIL = 5, 80
+
+function M.distance(a, b)
+    local dx = (b.lon - a.lon) * math.cos(math.rad(a.lat)) * math.rad(R)
+    return math.sqrt(dx * dx + ((b.lat - a.lat) * math.rad(R)) ^ 2)
+end
+
+local function wet(world, lon, lat) return world.water and world.water(lon, lat) end
+
+local function deep(world, c)
+    if c.deck or (c.fall or 0) > 0 or not wet(world, c.lon, c.lat) then return false end
+    for b = 0, 315, 45 do
+        if wet(world, M.move(c.lon, c.lat, b, DEEP)) ~= true then return false end
+    end
+    return true
+end
+
+local function keep(world, c)
+    if c.blind or (c.fall or 0) > 0 or not (c.deck or wet(world, c.lon, c.lat) == false) then return end
+    local trail = c.trail
+    local last = trail[#trail]
+    if last and M.distance(last, c) < TRAIL_GAP then return end
+    trail[#trail + 1] = { lon = c.lon, lat = c.lat, alt = c.alt, heading = c.heading, deck = c.deck }
+    if #trail > TRAIL then table.remove(trail, 1) end
+end
+
+local function fit(world, c, p)
+    local roof = world.roof and world.roof(p.lon, p.lat)
+    if roof and roof > p.alt + 1 then return false end
+    if p.deck then return true end
+    if wet(world, p.lon, p.lat) ~= false then return false end
+    for _, b in ipairs({ 0, 90, 180, 270 }) do
+        local d = (b % 180 == 0) and c.h.length / 2 or c.h.width / 2
+        if wet(world, M.move(p.lon, p.lat, p.heading + b, d)) ~= false then return false end
+    end
+    return true
+end
+
+local function landing(world, c)
+    local trail, edge = c.trail, c.trail[#c.trail]
+    for i = #trail, 1, -1 do
+        local p = trail[i]
+        if M.distance(p, edge) >= BACK and fit(world, c, p) then return i end
+    end
+    for i = #trail, 1, -1 do
+        if fit(world, c, trail[i]) then return i end
+    end
+end
+
+local function sink(c, dt, world)
+    c.sinking = c.sinking + dt
+    c.speed = ease(c.speed, 0, dt, 0.3)
+    c.lon, c.lat = M.move(c.lon, c.lat, c.heading, c.speed * dt)
+    c.alt = c.alt - SINK / SINK_TIME * dt
+    if c.sinking < SINK_TIME then return end
+    local i = landing(world, c)
+    if not i then
+        c.ended = "sank"
+        return
+    end
+    local p = c.trail[i]
+    for k = #c.trail, i + 1, -1 do
+        c.trail[k] = nil
+    end
+    c.lon, c.lat, c.alt, c.heading, c.deck = p.lon, p.lat, p.alt, p.heading, p.deck
+    c.speed, c.steer, c.lean, c.fall, c.sinking, c.wet, c.deep = 0, 0, 0, 0, nil, 0, false
+    c.held = { throttle = true, brake = true, steer = true }
+    return "sank; back on dry ground"
+end
+
 local MAX_DT = 0.1
 -- Metres the ground may fall away under it before it drops.
 local DROP = 0.6
@@ -275,10 +348,18 @@ local DROP = 0.6
 function M.step(c, dt, world, t)
     dt = math.min(dt, MAX_DT)
     if dt <= 0 then return end
+    if c.sinking then return sink(c, dt, world) end
     local h = c.h
-    local throttle = M.value(c.input, "throttle", t)
-    local brake = M.value(c.input, "brake", t)
-    local steer = M.value(c.input, "steer", t)
+    -- A key held since before it sank waits to be let go.
+    local function value(axis)
+        local v = M.value(c.input, axis, t)
+        if c.held and c.held[axis] then
+            if v ~= 0 then return 0 end
+            c.held[axis] = nil
+        end
+        return v
+    end
+    local throttle, brake, steer = value("throttle"), value("brake"), value("steer")
     local v = c.speed
 
     local a = 0
@@ -351,6 +432,13 @@ function M.step(c, dt, world, t)
         end
         c.pitch = ease(c.pitch, pitch or c.pitch, dt, 0.25)
         c.roll = ease(c.roll, roll or c.roll, dt, 0.25)
+    end
+    c.deep = deep(world, c)
+    c.wet = c.deep and (c.wet or 0) + dt or 0
+    if c.wet >= HOLD and c.trail[1] then
+        c.sinking = 0
+    elseif not c.deep then
+        keep(world, c)
     end
     return notice
 end

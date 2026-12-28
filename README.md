@@ -43,7 +43,13 @@ second key is let go; a steer held first stops with it.
 
 The cars keep to the ground, climb ramps onto bridges and expressways,
 and stop at walls. They drive through road tunnels where ttymap knows
-them, after 0.17.0; on 0.17.0 they go over the hill.
+them, after 0.17.0; on 0.17.0 they go over the hill, or out on the water.
+
+A car driven out into a bay or a wide river sinks, and a second or two
+later stands still on the dry ground it last drove on, facing as it did
+there; a key still held does nothing until it is let go. On a bridge or
+in a tunnel it never sinks, nor over a narrow canal or along a quay. A car
+started on the water drives on it until it has been on dry ground.
 
 ## The cars
 

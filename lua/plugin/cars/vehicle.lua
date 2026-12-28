@@ -65,7 +65,13 @@ function M.car(spec)
             return M.driven
         end,
         step = function(c, dt, ground_at)
-            local world = { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck }
+            local world = {
+                elevation = ground_at,
+                wall = ttymap.world.wall,
+                deck = ttymap.world.deck,
+                water = ttymap.world.water,
+                roof = ttymap.world.roof,
+            }
             -- nil before ttymap has tunnels.
             ---@diagnostic disable-next-line: undefined-field
             world.tunnel = ttymap.world.tunnel
