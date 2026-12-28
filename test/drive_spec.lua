@@ -41,6 +41,51 @@ end
 
 local function car(heading) return drive.new({ lon = LON, lat = LAT, heading = heading or 0, ground = 10 }, {}) end
 
+-- The presses of a terminal that sends no releases, for keys held
+-- `{ axis, sign, from, to }`: each key's press, then its repeats after
+-- 0.5 s every 33 ms while it is held and is the last key pressed.
+local function terminal(holds)
+    local presses = {}
+    for _, h in ipairs(holds) do
+        local stop = h[4]
+        for _, o in ipairs(holds) do
+            if o[3] > h[3] and o[3] < stop then stop = o[3] end
+        end
+        presses[#presses + 1] = { h[1], h[2], h[3] }
+        local t = h[3] + 0.5
+        while t < stop do
+            presses[#presses + 1] = { h[1], h[2], t }
+            t = t + 0.033
+        end
+    end
+    table.sort(presses, function(a, b) return a[3] < b[3] end)
+    return presses
+end
+
+-- Drives a car at 60 Hz to `seconds` on the presses of `terminal(holds)`;
+-- `each(t, value)` is called every frame, `value(axis)` the axis's value then.
+local function replay(holds, seconds, each)
+    local c, w = car(), world()
+    c.input = drive.new_input()
+    local presses, i, t = terminal(holds), 1, 0
+    while t < seconds do
+        t = t + 1 / 60
+        while presses[i] and presses[i][3] <= t do
+            drive.press(c.input, presses[i][1], presses[i][2], presses[i][3], false)
+            i = i + 1
+        end
+        drive.step(c, 1 / 60, w, t)
+        each(t, function(axis) return drive.value(c.input, axis, t) end)
+    end
+end
+
+-- Asserts that `axis` is `want` from `from` to `to` seconds.
+local function holds_at(value, t, axis, want, from, to)
+    if t >= from and t <= to then
+        assert(value(axis) == want, axis .. " " .. tostring(value(axis)) .. ", not " .. want .. ", at " .. t)
+    end
+end
+
 -- A bridge deck over flat ground at 10 m (sloping `cross` m a metre east,
 -- if given) `wide` m wide (10 if not given), running north: a ramp from 20 m north rising
 -- 6 m over `rise` m (40 if not given) to 16 m, level on to its end at 120 m; its end
@@ -217,6 +262,62 @@ describe("car", function()
             if t > 0.3 and t < 1.4 then assert(drive.value(c.input, "throttle", t) == 1, "held at " .. t) end
         end
         assert(drive.value(c.input, "throttle", t) == 0, "let go after the repeats")
+    end)
+
+    describe("without releases, the throttle held and the car steered", function()
+        it("goes on while the steer is held, and a second after its repeats stop", function()
+            replay({ { "throttle", 1, 0, 6 }, { "steer", 1, 2, 3 } }, 6, function(t, value)
+                holds_at(value, t, "throttle", 1, 0.3, 3.9)
+                holds_at(value, t, "throttle", 0, 4.4, 6)
+                holds_at(value, t, "steer", 1, 2, 2.14)
+                holds_at(value, t, "steer", 1, 2.55, 3)
+                holds_at(value, t, "steer", 0, 3.3, 6)
+            end)
+        end)
+
+        it("goes on through the wait after a tapped steer, and a second more", function()
+            replay({ { "throttle", 1, 0, 6 }, { "steer", 1, 2, 2.05 } }, 6, function(t, value)
+                holds_at(value, t, "throttle", 1, 0.3, 3.5)
+                holds_at(value, t, "throttle", 0, 3.9, 6)
+                holds_at(value, t, "steer", 1, 2, 2.14)
+                holds_at(value, t, "steer", 0, 2.2, 6)
+            end)
+        end)
+
+        it("goes on from steering left to steering right", function()
+            replay({ { "throttle", 1, 0, 6 }, { "steer", -1, 2, 3.1 }, { "steer", 1, 3, 4 } }, 6, function(t, value)
+                holds_at(value, t, "throttle", 1, 0.3, 4.9)
+                holds_at(value, t, "throttle", 0, 5.4, 6)
+                holds_at(value, t, "steer", -1, 2.55, 2.99)
+                holds_at(value, t, "steer", 1, 3.02, 3.14)
+                holds_at(value, t, "steer", 1, 3.55, 4)
+            end)
+        end)
+
+        it("stops at once for the brake pressed while it goes on", function()
+            replay({ { "throttle", 1, 0, 6 }, { "steer", 1, 2, 3.5 }, { "brake", 1, 2.8, 2.85 } }, 6, function(t, value)
+                holds_at(value, t, "throttle", 1, 0.3, 2.79)
+                holds_at(value, t, "throttle", 0, 2.81, 6)
+                holds_at(value, t, "brake", 1, 2.81, 3.3)
+            end)
+        end)
+
+        it("stops a second after both keys are let go", function()
+            replay({ { "throttle", 1, 0, 3 }, { "steer", 1, 2, 3 } }, 6, function(t, value)
+                holds_at(value, t, "throttle", 1, 0.3, 3.9)
+                holds_at(value, t, "throttle", 0, 4.4, 6)
+                holds_at(value, t, "steer", 0, 3.3, 6)
+            end)
+        end)
+
+        it("goes on when the throttle is pressed again, then stops as soon as without a steer", function()
+            local holds = { { "throttle", 1, 0, 6 }, { "steer", 1, 2, 3 }, { "throttle", 1, 3.3, 5 } }
+            replay(holds, 6, function(t, value)
+                holds_at(value, t, "throttle", 1, 0.3, 5)
+                holds_at(value, t, "throttle", 0, 5.35, 6)
+                holds_at(value, t, "steer", 0, 3.3, 6)
+            end)
+        end)
     end)
     it("climbs a ramp onto a deck and stays on it", function()
         local c, w = car(), bridge(0.05)
