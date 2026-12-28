@@ -51,15 +51,19 @@ function M.car(spec)
         chase_start = spec.chase_start,
         eye = spec.eye,
         eye_name = "driver",
-        -- Where tps knows them: "Drive: hit a wall", no height dial, and
-        -- a driver's seat that looks along the road.
+        -- Where tps knows them: "Drive: hit a wall", no height dial, a
+        -- driver's seat that looks along the road, and out of *Fly*.
         title = "Drive",
         height = false,
         level = true,
+        flies = false,
         -- Only its top speed: the flight's speed dial ends there.
         handling = { max_speed = h.top },
         keys = M.KEYS,
-        start = function(at) return drive.new(at, h) end,
+        start = function(at)
+            M.driven = drive.new(at, h)
+            return M.driven
+        end,
         step = function(c, dt, ground_at)
             local world = { elevation = ground_at, wall = ttymap.world.wall, deck = ttymap.world.deck }
             -- nil before ttymap has tunnels.
