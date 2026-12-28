@@ -25,10 +25,11 @@ end
 -- repeats keep coming: the first press waits out its repeat delay, learned
 -- from the repeats seen; a tapped steer is short, so a tap aims. A key
 -- held before goes on while the newer key may yet repeat, and CARRY
--- seconds after its repeats stop: nobody can tell if it is still held.
+-- seconds after its repeats stop: nobody can tell if it is still held. A
+-- steer is not carried on, so it aims.
 local learn = { delay = 0.55, interval = 0.035 }
 local STEER_TAP = 0.15
-local CARRY = 1
+local CARRY = { throttle = 1, brake = 1, steer = 0 }
 local AXES = { "throttle", "brake", "steer" }
 
 local function first_hold(axis) return axis == "steer" and STEER_TAP or learn.delay + 0.1 end
@@ -40,10 +41,10 @@ local function live(slot, axis, t)
     return t - slot.last < limit
 end
 
-local function carries(slot, t)
+local function carries(slot, axis, t)
     if not slot.last then return false end
     local limit = slot.count == 1 and learn.delay + 0.1 or repeat_hold()
-    return t - slot.last < limit + CARRY
+    return t - slot.last < limit + CARRY[axis]
 end
 
 function M.new_input()
@@ -106,7 +107,7 @@ function M.value(input, axis, t)
     local slot = input[axis]
     if live(slot, axis, t) then return slot.sign end
     local s = input.stream
-    if slot.carried and s and s ~= slot and carries(s, t) then return slot.sign end
+    if slot.carried and s and s ~= slot and carries(s, axis, t) then return slot.sign end
     slot.carried = false
     return 0
 end

@@ -36,7 +36,8 @@ where the map is centred: the car starts there, facing as the map faces.
 
 Holding two keys at once, as throttle and steer, works best in a terminal
 with the kitty keyboard protocol, such as kitty, Ghostty or Alacritty. In
-others the first key goes on for a second after the second is let go.
+others a throttle or brake held first goes on for a second after the
+second key is let go; a steer held first stops with it.
 
 The cars keep to the ground, climb ramps onto bridges and expressways,
 and stop at walls. They drive through road tunnels where ttymap knows
