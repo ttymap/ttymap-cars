@@ -18,14 +18,14 @@ require("ttymap.pack").setup({
 
 It needs ttymap 0.17.0 or later. The cars ride on ttymap's flight
 plugin, `tps`, which ttymap loads by default. Up to 0.18.1 its *Fly*
-list shows the cars too; after it, only *Drive* does.
+list shows the cars too; after it, only *Drive a car* does.
 
 ## Use
 
-Open the palette with `:`, run **Drive** and choose a car: it starts
+Open the palette with `:`, run **Drive a car** and choose a car: it starts
 where the map is centred, facing as the map faces. Chosen while a car or
 an aircraft flies, it takes over from there; the car driven, marked
-`driving`, stops. To give *Drive* a key, use its id in your `init.lua`:
+`driving`, stops. To give *Drive a car* a key, use its id in your `init.lua`:
 `ttymap.keymap.set("cars", "D")`.
 
 | Key | What it does |
@@ -67,13 +67,13 @@ require("ttymap.pack").setup({
 ```
 
 The ids are `coupe`, `wedge`, `kei_truck`, `city_bus` and `formula`.
-They stay in the *Drive* list and say that the car is not in the flight.
+They stay in the *Drive a car* list and say that the car is not in the flight.
 
 ## From the five Drive commands
 
-*Drive: red coupe* and the four other commands are now the one *Drive*:
+*Drive: red coupe* and the four other commands are now the one *Drive a car*:
 run it and choose the car. The old commands had no id, so no key could
-be bound to them; *Drive* has `cars`. Code that flies a car itself, as
+be bound to them; *Drive a car* has `cars`. Code that flies a car itself, as
 `require("plugin.tps").fly("coupe", at)`, works as before.
 
 ## License

@@ -1,7 +1,7 @@
 -- cars — drive a car over the 3D map. The cars are aircraft of the flight
 -- plugin (`tps`), which carries them with its chase camera, dials and
 -- keys; they stay out of its *Fly* list where it knows `flies`.
--- *Drive* in the palette lists them: Enter starts one where the map is
+-- *Drive a car* in the palette lists them: Enter starts one where the map is
 -- centred, facing as the map faces, switches to it from where the car or
 -- aircraft flying is, or stops the one driven.
 
@@ -97,7 +97,7 @@ function M.setup()
             tps.bring("plugin.cars.aircraft." .. car.id)
         end
     end)
-    ttymap.register_palette_command({ id = "cars", label = "Drive", invoke = open })
+    ttymap.register_palette_command({ id = "cars", label = "Drive a car", invoke = open })
 end
 
 return M
