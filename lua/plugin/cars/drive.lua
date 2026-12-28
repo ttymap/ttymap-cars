@@ -7,6 +7,8 @@
 -- are, `world.deck`, `world.tunnel`, `world.water` and `world.roof`, as
 -- `ttymap.world` answers them, so a test can hand it a made-up world.
 
+local held = require("ttymap.held")
+
 local M = {}
 
 local R = 6378137
@@ -20,97 +22,28 @@ function M.move(lon, lat, bearing, m)
     return lon + math.deg(m * math.sin(b) / (R * math.cos(math.rad(lat)))), lat + math.deg(m * math.cos(b) / R)
 end
 
--- Keys. Where the terminal sends releases, a key acts from its press to its
--- release. Elsewhere a press acts at once and lasts while the terminal's
--- repeats keep coming: the first press waits out its repeat delay, learned
--- from the repeats seen; a tapped steer is short, so a tap aims. A key
--- held before goes on while the newer key may yet repeat, and CARRY
--- seconds after its repeats stop: nobody can tell if it is still held. A
--- steer is not carried on, so it aims.
-local learn = { delay = 0.55, interval = 0.035 }
+-- Keys, as `ttymap.held` tells them. A tapped steer is short, so a tap
+-- aims, and a steer is not carried on after another key's repeats.
 local STEER_TAP = 0.15
-local CARRY = { throttle = 1, brake = 1, steer = 0 }
-local AXES = { "throttle", "brake", "steer" }
+-- A foot is on one pedal at a time.
+local PEDAL = { throttle = "brake", brake = "throttle" }
 
-local function first_hold(axis) return axis == "steer" and STEER_TAP or learn.delay + 0.1 end
-local function repeat_hold() return clamp(4 * learn.interval, 0.12, 0.3) end
-
-local function live(slot, axis, t)
-    if not slot.last then return false end
-    local limit = slot.count == 1 and first_hold(axis) or repeat_hold()
-    return t - slot.last < limit
-end
-
-local function carries(slot, axis, t)
-    if not slot.last then return false end
-    local limit = slot.count == 1 and learn.delay + 0.1 or repeat_hold()
-    return t - slot.last < limit + CARRY[axis]
-end
-
-function M.new_input()
-    local i = { down = {} }
-    for _, axis in ipairs(AXES) do
-        i[axis] = { count = 0 }
-        i.down[axis] = {}
-    end
-    return i
-end
+function M.new_input() return held.new({ tap = { steer = STEER_TAP }, carry = { steer = 0 } }) end
 
 -- A press of `axis` (`sign` +1, or -1 for steering left) at time `t`.
 function M.press(input, axis, sign, t, releases)
     if releases then
-        input.down[axis][sign] = true
-        input.last_down = input.last_down or {}
-        input.last_down[axis] = sign
+        input:down(axis, sign)
         return
     end
-    local slot = input[axis]
-    -- A press soon after the first is the terminal's first repeat, however long its delay.
-    local again = slot.sign == sign and slot.last and (live(slot, axis, t) or slot.count == 1 and t - slot.last < 1)
-    if again then
-        local gap = t - slot.last
-        if slot.count == 1 and gap > 0.15 and gap < 1 then
-            learn.delay = learn.delay * 0.5 + gap * 0.5
-        elseif slot.count >= 2 and gap < 0.15 then
-            learn.interval = learn.interval * 0.8 + gap * 0.2
-        end
-        slot.count = slot.count + 1
-    else
-        slot.count = 1
-    end
-    slot.sign, slot.last, slot.carried = sign, t, false
-    -- The terminal repeats only the last key held: one held before goes on
-    -- while this one's repeats come.
-    -- A foot is on one pedal at a time.
-    local pedal = { throttle = "brake", brake = "throttle" }
-    for _, other in ipairs(AXES) do
-        local o = input[other]
-        if other == pedal[axis] then
-            o.carried, o.last = false, nil
-        elseif other ~= axis and (live(o, other, t) or o.carried) then
-            o.carried = true
-        end
-    end
-    input.stream = slot
+    input:press(axis, sign, t)
+    if PEDAL[axis] then input:forget(PEDAL[axis]) end
 end
 
-function M.release(input, axis, sign) input.down[axis][sign] = nil end
+function M.release(input, axis, sign) input:up(axis, sign) end
 
 -- -1, 0 or 1 for `axis` at time `t`.
-function M.value(input, axis, t)
-    local d = input.down[axis]
-    if next(d) then
-        local last = input.last_down and input.last_down[axis]
-        if last and d[last] then return last end
-        return next(d)
-    end
-    local slot = input[axis]
-    if live(slot, axis, t) then return slot.sign end
-    local s = input.stream
-    if slot.carried and s and s ~= slot and carries(s, axis, t) then return slot.sign end
-    slot.carried = false
-    return 0
-end
+function M.value(input, axis, t) return input:value(axis, t) end
 
 -- Handling, overridden by each car: m/s², m/s, degrees, metres.
 M.DEFAULTS = {

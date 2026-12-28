@@ -16,7 +16,7 @@ require("ttymap.pack").setup({
 })
 ```
 
-It needs ttymap 0.17.0 or later. The cars ride on ttymap's flight
+It needs ttymap 0.20.0 or later. The cars ride on ttymap's flight
 plugin, `tps`, which ttymap loads by default. Up to 0.18.1 its *Fly*
 list shows the cars too; after it, only *Drive a car* does.
 
