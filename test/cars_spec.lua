@@ -85,7 +85,7 @@ end
 
 -- Opens Drive, filters it by `query` and gives its rows' labels and hints.
 local function rows(t, query)
-    t.commands["Drive"]()
+    t.commands["Drive a car"]()
     t.list.open.filter(query or "")
     local labels, hints = {}, {}
     for i, row in ipairs(t.list.open.items()) do
@@ -95,7 +95,7 @@ local function rows(t, query)
 end
 
 local function choose(t, name)
-    t.commands["Drive"]()
+    t.commands["Drive a car"]()
     t.list.open.filter("")
     for i, row in ipairs(t.list.open.items()) do
         if row.label == name then return t.list.open.execute(i) end
@@ -115,7 +115,7 @@ describe("cars", function()
                     and brought[5] == "plugin.cars.aircraft.formula",
                 table.concat(brought, ",")
             )
-            assert(t.commands["Drive"] and t.ids["Drive"] == "cars", "one Drive command, with the id cars")
+            assert(t.commands["Drive a car"] and t.ids["Drive a car"] == "cars", "one Drive command, with the id cars")
             local n = 0
             for _ in pairs(t.commands) do
                 n = n + 1
@@ -141,7 +141,7 @@ describe("cars", function()
     it("while the flight is fetched, Drive says so, not that it is off", function()
         with("waiting", function(t)
             t.tick()
-            t.commands["Drive"]()
+            t.commands["Drive a car"]()
             assert(#t.said == 1 and t.said[1]:find("fetched") and not t.said[1]:find("off"), t.said[1])
         end)
     end)
@@ -151,7 +151,7 @@ describe("cars", function()
             assert(t.tick() == 1)
             assert(t.tick() == 0, "still looking for a flight that is off")
             assert(#t.said == 0, t.said[1])
-            t.commands["Drive"]()
+            t.commands["Drive a car"]()
             assert(
                 #t.said == 1 and t.said[1]:find("tps") and t.said[1]:find("off") and not t.said[1]:find("\n"),
                 t.said[1]
