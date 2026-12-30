@@ -23,6 +23,7 @@ local function world(opts)
     }
 end
 
+local function near(a, b, eps) assert(math.abs(a - b) < eps, a .. " ~= " .. b) end
 local function north_of(c) return (c.lat - LAT) * M_LAT end
 local function angle_off(a, b) return (a - b + 180) % 360 - 180 end
 local function east_of(c) return (c.lon - LON) * M_LAT * math.cos(math.rad(LAT)) end
@@ -217,6 +218,80 @@ describe("car", function()
         assert(north_of(s) + 1.0 <= 40.05, "not through the wall, centre at " .. north_of(s))
         assert(east_of(s) > 60, "slid east along it, got " .. east_of(s))
         assert(s.speed > 5, "kept going, got " .. s.speed)
+    end)
+
+    -- Trunks `{ n, e }` metres north and east of the start, 0.3 m round, as
+    -- ttymap's `wall` answers for them: one it starts in counts only on the
+    -- way further in, none with `trees = false`.
+    local function wood(trunks)
+        local w = world()
+        w.wall = function(lon, lat, _, heading, distance, o)
+            if o.trees == false then return false end
+            local n0, e0 = (lat - LAT) * M_LAT, (lon - LON) * M_LAT * math.cos(math.rad(LAT))
+            local un, ue = math.cos(math.rad(heading)), math.sin(math.rad(heading))
+            local r, best, facing = o.width / 2 + 0.3, nil, nil
+            for _, p in ipairs(trunks) do
+                local n, e = n0 - p[1], e0 - p[2]
+                local b, k = n * un + e * ue, n * n + e * e - r * r
+                local d = k <= 0 and 0 or b * b >= k and -b - math.sqrt(b * b - k) or nil
+                if b < -1e-3 and d and d >= 0 and d < (best or distance) then
+                    best, facing = d, math.deg(math.atan(e + ue * d, n + un * d)) % 360
+                end
+            end
+            if best then return best, 30, facing end
+            return false
+        end
+        return w
+    end
+
+    it("goes round a trunk it meets, its nose never in it", function()
+        local c, w, closest = car(), wood({ { 30, 0 } }), math.huge
+        c.input = drive.new_input()
+        drive.press(c.input, "throttle", 1, 0, true)
+        for i = 1, 480 do
+            drive.step(c, 1 / 60, w, i / 60)
+            local h = math.rad(c.heading)
+            local n, e = north_of(c) + 2.3 * math.cos(h), east_of(c) + 2.3 * math.sin(h)
+            closest = math.min(closest, math.sqrt((n - 30) ^ 2 + e ^ 2))
+        end
+        near(closest, 1.2 + 0.3, 0.1)
+        assert(c.hits > 0 and north_of(c) > 60, north_of(c))
+    end)
+
+    it("backs away and drives on with trunks inside both its ends", function()
+        local trunks = { { 1.8, 0.2 }, { -1.8, -0.2 } }
+        local c, back = car(), car()
+        run(c, wood(trunks), 3, { throttle = 1 })
+        assert(north_of(c) > 5, "ahead: " .. north_of(c))
+        run(back, wood(trunks), 3, { brake = 1 })
+        assert(north_of(back) < -5, "back: " .. north_of(back))
+    end)
+
+    it("the bus gets away from a trunk down a steep slope, and from one behind it up one", function()
+        for _, way in ipairs({ { "brake", 1 }, { "throttle", -1 } }) do
+            local key, to = way[1], way[2]
+            local w = wood({ { to * 7, 0 } })
+            w.elevation = function(_, lat) return 10 - to * (lat - LAT) * M_LAT * 0.3 end
+            local handling = require("plugin.cars.aircraft.city_bus").start({ lon = LON, lat = LAT, ground = 10 }).h
+            local c = drive.new({ lon = LON, lat = LAT, heading = 0, ground = 10 }, handling)
+            run(c, w, 6, { [key] = 1 })
+            assert(-to * north_of(c) > 5, key .. ": " .. north_of(c))
+        end
+    end)
+
+    it("asks no more of a ttymap whose wall knows no trees", function()
+        local c, w = car(), world({ wall_n = 40 })
+        local wall, asked = w.wall, 0
+        w.wall = function(lon, lat, alt, heading, distance, o)
+            if o.trees ~= nil then
+                asked = asked + 1
+                error('wall: unknown field "trees" (width)')
+            end
+            return wall(lon, lat, alt, heading, distance, o)
+        end
+        run(c, w, 8, { throttle = 1 })
+        near(north_of(c) + 2.3, 40, 0.1)
+        assert(asked == 1, asked)
     end)
 
     it("waits where buildings are not loaded", function()

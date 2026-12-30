@@ -42,8 +42,9 @@ others a throttle or brake held first goes on for a second after the
 second key is let go; a steer held first stops with it.
 
 The cars keep to the ground, climb ramps onto bridges and expressways,
-and stop at walls. They drive through road tunnels where ttymap knows
-them, after 0.17.0; on 0.17.0 they go over the hill, or out on the water.
+and stop at walls, and at trees where ttymap knows them. They drive
+through road tunnels where ttymap knows them, after 0.17.0; on 0.17.0
+they go over the hill, or out on the water.
 
 A car driven out into a bay or a wide river sinks, and a second or two
 later stands still on the dry ground it last drove on, facing as it did
