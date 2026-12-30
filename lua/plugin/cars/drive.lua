@@ -159,6 +159,29 @@ end
 -- ramp's rise ahead of a car still easing onto it.
 local CLIMB = 0.8
 
+-- `world.wall` without its trees, or as it is where it knows none.
+local function wall(world, c, lon, lat, alt, bearing, m, width)
+    if c.trees ~= false then
+        local ok, d, top, facing = pcall(world.wall, lon, lat, alt, bearing, m, { width = width, trees = false })
+        c.trees = ok
+        if ok then return d, top, facing end
+    end
+    return world.wall(lon, lat, alt, bearing, m, { width = width })
+end
+
+-- The first tree within `m` metres along `bearing` from `lon, lat`, its
+-- end that goes first: metres and the bearing it faces, or false. Only
+-- that end meets trees: one that a turn brings in beside or behind it
+-- would else hold it both ways.
+local function tree(world, c, lon, lat, alt, bearing, m, width)
+    if not c.trees then return false end
+    local d, _, facing = world.wall(lon, lat, alt, bearing, m, { width = width })
+    if not d then return false end
+    local solid = wall(world, c, lon, lat, alt, bearing, m, width)
+    if solid and solid <= d then return false end
+    return d, facing
+end
+
 -- Moves `c` `m` metres along `bearing`, sliding along walls. Returns the
 -- metres it went and the bearing it slid along, or nil, nil where the
 -- buildings at its start are not loaded.
@@ -173,14 +196,20 @@ local function slide(world, c, bearing, m)
     end
     local alt = nose + CLIMB
     local gone, along, turns = 0, nil, 0
+    local first = bearing
     while m >= 1e-3 and turns < 4 do
         turns = turns + 1
-        local d, _, facing = world.wall(c.lon, c.lat, alt, bearing, m + c.h.length / 2, { width = width })
+        local d, _, facing = wall(world, c, c.lon, c.lat, alt, bearing, m + c.h.length / 2, width)
         if d == nil then
             if turns == 1 then return nil, nil end
             return gone, along
         end
         d = d and math.max(0, d - c.h.length / 2) or false
+        local lon, lat = M.move(c.lon, c.lat, first, c.h.length / 2)
+        local td, tfacing = tree(world, c, lon, lat, alt, bearing, m, width)
+        if td and (not d or td < d) then
+            d, facing = td, tfacing
+        end
         if not d or d >= m then
             c.lon, c.lat = M.move(c.lon, c.lat, bearing, m)
             return gone + m, along
@@ -277,6 +306,10 @@ local MAX_DT = 0.1
 -- Metres the ground may fall away under it before it drops.
 local DROP = 0.6
 
+-- The m/s up to which a car's engine is stronger than any slope: a weak one
+-- would else not get away from what stopped it.
+local CRAWL = 2
+
 -- Moves car `c` `dt` seconds on. Returns a notice or nil.
 function M.step(c, dt, world, t)
     dt = math.min(dt, MAX_DT)
@@ -310,11 +343,16 @@ function M.step(c, dt, world, t)
             a = -h.reverse_accel * math.max(0, 1 - (math.max(0, -v) / h.reverse_top) ^ 2)
         end
     end
+    local engine = a
     -- Rolling and air.
     local drag = 0.25 + 0.00025 * v * v
     a = a - (v > 0 and drag or v < 0 and -drag or 0)
-    -- Down a slope; a car let be stands.
-    a = a - 9.81 * math.sin(math.rad(c.pitch)) * ((throttle ~= 0 or brake ~= 0 or math.abs(v) > 0.5) and 1 or 0)
+    -- Down a slope; a car let be stands, and in its lowest gear it beats any slope.
+    local pull = 9.81 * math.sin(math.rad(c.pitch))
+    if math.abs(v) < CRAWL and engine * pull > 0 then
+        pull = clamp(pull, -math.abs(engine) / 2, math.abs(engine) / 2)
+    end
+    a = a - pull * ((throttle ~= 0 or brake ~= 0 or math.abs(v) > 0.5) and 1 or 0)
     local nv = v + a * dt
     -- Braking stops it; it does not reverse by braking alone at speed.
     if v > 0 and nv < 0 and throttle == 0 and (brake ~= 0 or a < 0) and v > 0.3 then nv = 0 end
